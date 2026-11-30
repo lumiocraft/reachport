@@ -338,6 +338,7 @@ try { [void](Invoke-RestMethod "$Api/_calls" -TimeoutSec 10); Trace 'mock answer
 Trace 'clearing old processes and the startup entry'
 StopLumi; ClearRunKey
 $A = "$Root\A"
+$C = "$Root\C"
 
 # 1
 Step '01 package contains the five files, marked as downloaded' {
@@ -503,7 +504,7 @@ Step '18 NVIDIA Overlay-style helpers never appear in the apps list' {
 
 # 19: a double-click on a fresh folder opens the branded welcome window, Set up installs
 Step '19 first double-click: welcome window, Set up installs and setup opens' {
-  $C = "$Root\C"
+  StopLumi
   Extract $C
   [void](Invoke-RestMethod "$Api/_reset" -TimeoutSec 10)
   Start-Process "$C\LumiRemote.exe" -WorkingDirectory $C
@@ -551,6 +552,7 @@ Step '21 uninstall window stops LumiRemote and removes startup' {
   while ((IsRunning) -and (Get-Date) -lt $end) { Tick; Start-Sleep -Milliseconds 500 }
   Assert (-not (IsRunning)) 'still running after the uninstall window'
   Assert (-not (Get-ItemProperty -Path $RunKey -Name LumiRemote -ErrorAction SilentlyContinue)) 'startup entry still there'
+  Set-ItemProperty -Path $RunKey -Name LumiRemote -Value ('"' + $A + '\LumiRemote.exe" --autostart')
   $d = FindWin 'LumiRemote' 15
   if ($d) { ClickBtn $d 'OK' }
   'uninstall window stopped the app and removed the startup entry'
