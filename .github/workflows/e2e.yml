@@ -24,7 +24,7 @@ jobs:
         run: |
           $env:CGO_ENABLED = "0"; $env:GOOS = "windows"; $env:GOARCH = "amd64"
           New-Item -ItemType Directory -Force -Path dist/pkg | Out-Null
-          go build -trimpath -ldflags "-s -w -H=windowsgui -X main.version=1.0.2-ci" -o dist/LumiRemote.exe ./cmd/lumiremote
+          go build -trimpath -ldflags "-s -w -H=windowsgui -X main.version=1.1.0-ci" -o dist/LumiRemote.exe ./cmd/lumiremote
           if ($LASTEXITCODE -ne 0) { throw "go build failed" }
           Get-ChildItem -Path dist/LumiRemote.exe, package -File | Copy-Item -Destination dist/pkg -Force
           Compress-Archive -Path (Join-Path dist/pkg '*') -DestinationPath dist/LumiRemote-Windows.zip -Force

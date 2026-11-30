@@ -116,6 +116,10 @@ function CallJson($c) { if ($c) { $c.body | ConvertTo-Json -Depth 12 -Compress }
 
 function StopLumi {
   Get-Process -Name LumiRemote -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+  # message/setup windows live in detached powershell hosts and outlive the exe; close them too
+  Get-Process -Name powershell,pwsh -ErrorAction SilentlyContinue |
+    Where-Object { $_.MainWindowTitle -match '^(LumiRemote|Lumio Windows Remote)' } |
+    ForEach-Object { try { [void]$_.CloseMainWindow() } catch {} }
   Start-Sleep -Milliseconds 800
 }
 function ClearRunKey { Remove-ItemProperty -Path $RunKey -Name LumiRemote -ErrorAction SilentlyContinue }
@@ -620,6 +624,7 @@ StopLumi
 # 14: first run on a fresh folder, from the generic zip: token window, pairing code, Uninstall
 $B = "$Root\B"
 Step '14 first run: token window (bad then good token), pairing code, paired and announced' {
+  StopLumi
   Extract $B
   [void](Invoke-RestMethod "$Api/_reset" -TimeoutSec 10)
   [void](Invoke-RestMethod "$Api/_mode?forbidden=0" -TimeoutSec 10)
