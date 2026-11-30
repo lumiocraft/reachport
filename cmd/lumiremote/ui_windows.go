@@ -56,7 +56,25 @@ func psAsync(script string, env ...string) {
 		"-File", path)
 	c.Env = append(os.Environ(), append(env, "LR_SCRIPT="+path)...)
 	hide(c)
-	_ = c.Start()
+	if ef, err := os.OpenFile(uiErrLog(), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644); err == nil {
+		c.Stderr = ef
+		if err := c.Start(); err == nil {
+			go func() { _ = c.Wait(); ef.Close() }()
+		} else {
+			ef.Close()
+		}
+	} else {
+		_ = c.Start()
+	}
+}
+
+// uiErrLog is where UI host errors land so a failing window never fails silent.
+func uiErrLog() string {
+	exe, err := os.Executable()
+	if err != nil {
+		return filepath.Join(os.TempDir(), "lumiremote-ui-errors.txt")
+	}
+	return filepath.Join(filepath.Dir(exe), "lumiremote-ui-errors.txt")
 }
 
 // uiPreamble is the shared brand kit every dialog starts with: deep-green
@@ -83,7 +101,7 @@ namespace LrGlass {
     public Color TextColor;
     bool hover; bool press;
     public GlassButton() {
-      SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+      SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
       BackColor = Color.Transparent;
       Size = new Size(96, 32);
     }

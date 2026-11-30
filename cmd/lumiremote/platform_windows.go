@@ -135,6 +135,10 @@ func psRun(timeout time.Duration, script string, env ...string) (string, error) 
 	var out, er bytes.Buffer
 	c.Stdout, c.Stderr = &out, &er
 	if err := c.Run(); err != nil {
+		if ef, e2 := os.OpenFile(uiErrLog(), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644); e2 == nil {
+			fmt.Fprintf(ef, "--- %s ---\n%s\n", time.Now().Format("15:04:05"), er.String())
+			ef.Close()
+		}
 		msg := strings.TrimSpace(er.String())
 		if msg == "" {
 			msg = err.Error()
