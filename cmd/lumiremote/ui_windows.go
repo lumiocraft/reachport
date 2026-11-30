@@ -131,7 +131,10 @@ function New-LumioForm([string]$title, [string]$subtitle, [int]$w, [int]$h) {
   # rounded corners and a dark title bar from the Desktop Window Manager;
   # on older Windows the rounded region below does the corners instead
   [void]$f.Handle
-  try { $on = 1; [void][LrWin]::DwmSetWindowAttribute($f.Handle, 20, [ref]$on, 4) } catch {}
+  $setDark = { try { $on = 1; [void][LrWin]::DwmSetWindowAttribute($script:LrForm.Handle, 20, [ref]$on, 4); [void][LrWin]::DwmSetWindowAttribute($script:LrForm.Handle, 19, [ref]$on, 4) } catch {} }
+  $script:LrForm = $f
+  & $setDark
+  $f.Add_Shown({ try { $on = 1; [void][LrWin]::DwmSetWindowAttribute($script:LrForm.Handle, 20, [ref]$on, 4); [void][LrWin]::DwmSetWindowAttribute($script:LrForm.Handle, 19, [ref]$on, 4) } catch {} })
   $rounded = $false
   try { $corner = 2; $rounded = ([LrWin]::DwmSetWindowAttribute($f.Handle, 33, [ref]$corner, 4) -eq 0) } catch {}
   if (-not $rounded) { Set-LrRounded $f 14 }
