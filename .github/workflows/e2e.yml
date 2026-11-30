@@ -1,0 +1,189 @@
+name: Windows end-to-end
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  windows-e2e:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: Unit tests
+        shell: pwsh
+        run: go test -count=1 ./...
+
+      - name: Build the release zip (same flags as scripts/build.sh)
+        shell: pwsh
+        run: |
+          $env:CGO_ENABLED = "0"; $env:GOOS = "windows"; $env:GOARCH = "amd64"
+          New-Item -ItemType Directory -Force -Path dist/pkg | Out-Null
+          go build -trimpath -ldflags "-s -w -H=windowsgui -X main.version=1.0.2-ci" -o dist/LumiRemote.exe ./cmd/lumiremote
+          if ($LASTEXITCODE -ne 0) { throw "go build failed" }
+          Get-ChildItem -Path dist/LumiRemote.exe, package -File | Copy-Item -Destination dist/pkg -Force
+          Compress-Archive -Path (Join-Path dist/pkg '*') -DestinationPath dist/LumiRemote-Windows.zip -Force
+          go build -o dist/mocktg.exe ./test/mocktg
+          if ($LASTEXITCODE -ne 0) { throw "mocktg build failed" }
+          go build -o dist/stubborn.exe ./test/stubborn
+          if ($LASTEXITCODE -ne 0) { throw "stubborn build failed" }
+          Get-ChildItem -Path dist | Select-Object Name, Length
+
+      # The test script runs as a child process with its console redirected to files, and this
+      # step tails those files. If the child ever hangs, the log still shows how far it got,
+      # the step ends at its own limit, and the process tree is killed.
+      - name: End-to-end on real Windows
+        id: e2e
+        continue-on-error: true
+        timeout-minutes: 6
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path evidence | Out-Null
+          Set-Content -Path evidence\stdin-empty.txt -Value '' -Encoding ascii
+          $out = Join-Path $PWD 'evidence\console.out.txt'
+          $err = Join-Path $PWD 'evidence\console.err.txt'
+          $argList = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', 'test\e2e.ps1',
+                       '-Zip', 'dist\LumiRemote-Windows.zip', '-Mock', 'dist\mocktg.exe', '-Out', 'evidence',
+                       '-Stubborn', 'dist\stubborn.exe')
+          Write-Host "starting: powershell.exe $($argList -join ' ')"
+          $p = Start-Process -FilePath powershell.exe -ArgumentList $argList -PassThru `
+                 -RedirectStandardOutput $out -RedirectStandardError $err -RedirectStandardInput (Join-Path $PWD 'evidence\stdin-empty.txt')
+          $end = (Get-Date).AddMinutes(5)
+          while (-not $p.HasExited -and (Get-Date) -lt $end) {
+            Start-Sleep -Seconds 10
+            Write-Host "--- $((Get-Date).ToString('HH:mm:ss')) console tail"
+            if (Test-Path $out) { Get-Content -Path $out -Tail 8 }
+            if (Test-Path evidence\progress.log) { Get-Content -Path evidence\progress.log -Tail 3 }
+          }
+          if (-not $p.HasExited) {
+            Write-Host "::error::The end-to-end script did not finish in 5 minutes. Killing it."
+            taskkill /T /F /PID $p.Id | Out-Null
+            Write-Host "--- console output so far"
+            if (Test-Path $out) { Get-Content -Path $out -Tail 200 }
+            if (Test-Path $err) { Get-Content -Path $err -Tail 60 }
+            exit 1
+          }
+          Write-Host "--- full console output"
+          if (Test-Path $out) { Get-Content -Path $out -Tail 400 }
+          if (Test-Path $err) { Get-Content -Path $err -Tail 80 }
+          & shutdown.exe /a 2>&1 | Out-Null
+          Write-Host "script exit code: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { Write-Host "::error::The end-to-end run reported failing scenarios. See results.md."; exit 1 }
+
+      - name: Diagnostics (always)
+        if: always()
+        shell: pwsh
+        run: |
+          Write-Host "== safety: no pending shutdown, no leftover app"
+          & shutdown.exe /a 2>&1 | Out-Null
+          Get-Process -Name LumiRemote -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          Write-Host "== processes"
+          Get-Process | Where-Object { $_.ProcessName -match 'LumiRemote|mocktg|powershell|cmd|notepad|conhost' } |
+            Select-Object Id, ProcessName, MainWindowTitle | Format-Table -AutoSize | Out-String | Write-Host
+          Write-Host "== mock log"
+          foreach ($f in @('evidence\logs\mock.out.txt', 'evidence\logs\mock.err.txt', 'evidence\console.err.txt')) {
+            if (Test-Path $f) { Write-Host "--- $f"; Get-Content -Path $f -Tail 30 }
+          }
+          Write-Host "== lumiremote.log"
+          foreach ($d in @('C:\LRTest\A', 'C:\LRTest\B')) {
+            $l = Join-Path $d 'lumiremote.log'
+            if (Test-Path $l) { Write-Host "--- $l"; Get-Content -Path $l -Tail 40 }
+            Get-ChildItem -Path $d -Filter '*.txt' -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "--- $($_.FullName)"; Get-Content -Path $_.FullName -Tail 20 }
+          }
+          Write-Host "== screenshot of the desktop"
+          try {
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public class DiagDpi { [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); }'
+            [void][DiagDpi]::SetProcessDPIAware()
+            New-Item -ItemType Directory -Force -Path evidence\screens | Out-Null
+            $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
+            $bmp.Save((Join-Path $PWD 'evidence\screens\zz-diagnostics.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+            Write-Host "screenshot saved"
+          } catch { Write-Host "screenshot failed: $_" }
+          exit 0
+
+      - name: Publish the README screenshots (only when every scenario passed)
+        if: steps.e2e.outcome == 'success'
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $shots = Get-ChildItem -Path evidence\screens -Filter 'readme-*.png' -ErrorAction SilentlyContinue
+          if (-not $shots) { Write-Host "::warning::no readme screenshots were produced"; exit 0 }
+          New-Item -ItemType Directory -Force -Path docs\screenshots | Out-Null
+          foreach ($f in $shots) {
+            Copy-Item -Path $f.FullName -Destination (Join-Path 'docs\screenshots' ($f.Name -replace '^readme-', '')) -Force
+            # base64 copies so a reviewer can read them over a text-only channel
+            [Convert]::ToBase64String([IO.File]::ReadAllBytes($f.FullName)) | Set-Content -Path (Join-Path $env:RUNNER_TEMP ($f.BaseName + '.b64')) -Encoding ascii
+            Copy-Item -Path (Join-Path $env:RUNNER_TEMP ($f.BaseName + '.b64')) -Destination (Join-Path 'evidence\screens' ($f.BaseName + '.b64')) -Force
+          }
+          git config user.name "LumiRemote CI"
+          git config user.email "ci@users.noreply.github.com"
+          git add docs/screenshots
+          if (-not (git status --porcelain)) { Write-Host "screenshots already up to date"; exit 0 }
+          git -c user.name="LumiRemote CI" -c user.email="ci@users.noreply.github.com" commit -q -m "docs: real screenshots from Windows run $env:GITHUB_RUN_ID"
+          $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("x-access-token:$env:GITHUB_TOKEN"))
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" push "https://github.com/$env:GITHUB_REPOSITORY.git" HEAD:main
+          if ($LASTEXITCODE -ne 0) { Write-Host "::warning::could not push the screenshots to main" }
+          exit 0
+
+      - name: Keep the results table in the job summary
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path evidence\results.md) { Get-Content evidence\results.md | Out-File -Append $env:GITHUB_STEP_SUMMARY -Encoding utf8 }
+          if (Test-Path evidence\progress.log) {
+            Write-Host "== progress.log"
+            Get-Content evidence\progress.log -Tail 60
+            "`n## Progress log`n" | Out-File -Append $env:GITHUB_STEP_SUMMARY -Encoding utf8
+            (Get-Content evidence\progress.log -Tail 60) | Out-File -Append $env:GITHUB_STEP_SUMMARY -Encoding utf8
+          }
+
+      - name: Upload evidence as an artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-e2e-evidence
+          path: evidence
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Publish evidence to the ci-evidence branch
+        if: always()
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "ev"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          if (Test-Path -Path evidence) {
+            Get-ChildItem -Path evidence -Force | Copy-Item -Destination $dir -Recurse -Force
+          }
+          if (Test-Path -Path dist/LumiRemote-Windows.zip) {
+            Copy-Item -Path dist/LumiRemote-Windows.zip -Destination $dir -Force
+          }
+          Set-Content -Path (Join-Path $dir "run.txt") -Value "run $env:GITHUB_RUN_ID attempt $env:GITHUB_RUN_ATTEMPT of $env:GITHUB_SHA" -Encoding utf8
+          Push-Location -Path $dir
+          git init -q
+          git checkout -q -b ci-evidence
+          git add -A
+          git -c user.name="LumiRemote CI" -c user.email="ci@users.noreply.github.com" commit -q -m "evidence for $env:GITHUB_SHA"
+          $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("x-access-token:$env:GITHUB_TOKEN"))
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" push --force "https://github.com/$env:GITHUB_REPOSITORY.git" ci-evidence
+          if ($LASTEXITCODE -ne 0) { Write-Host "::warning::could not publish to ci-evidence (artifacts are still uploaded)" }
+          Pop-Location
+
+      - name: Fail the job if any test failed
+        if: steps.e2e.outcome != 'success'
+        shell: pwsh
+        run: |
+          Write-Host "::error::The Windows end-to-end run failed. See evidence/results.md, the progress log and the ci-evidence branch."
+          exit 1
