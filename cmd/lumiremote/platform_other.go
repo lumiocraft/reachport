@@ -20,6 +20,10 @@ func singleInstance() bool                  { return true }
 func notify(title, text string)             { fmt.Fprintln(os.Stderr, title+": "+text) }
 func showPairing(code string)               {}
 func pairingDone()                          {}
+func welcomeChoice() string                 { return "once" }
+func settingsWindow(string)                 {}
+func uninstallWindow()                      {}
+func autostartInstalled(string) bool        { return false }
 func openInEditor(path string)              {}
 func installAutostart(exe string) error     { return errUnsupported }
 func removeAutostart() error                { return errUnsupported }

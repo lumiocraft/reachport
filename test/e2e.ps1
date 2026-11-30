@@ -476,46 +476,85 @@ Step '17 background memory use is measured and stays small' {
   "working set $ws MB, private memory $pm MB after a 45-second idle soak (budget: under 40 MB)"
 } 90
 
-# 18: windows that are not on screen are not listed as apps, and cannot be closed
-Step '18 hidden helper windows never appear in the apps list' {
-  $hiddenPs = Join-Path $Out 'hidden-window.ps1'
-  Set-Content -Path $hiddenPs -Encoding UTF8 -Value @'
-Add-Type -AssemblyName System.Windows.Forms
-Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public class LrHid { [DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int c); }'
-$f = New-Object System.Windows.Forms.Form
-$f.Text = 'LrHiddenTest Helper Window'
-$f.Width = 300; $f.Height = 120
-$f.Show()
-[System.Windows.Forms.Application]::DoEvents()
-[void][LrHid]::ShowWindow($f.Handle, 0)   # SW_HIDE: the window handle stays, it leaves the screen
-Set-Content -Path 'LR_OUT_PATH' -Value $PID -Encoding ASCII
-while ($true) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 200 }
-'@
-  (Get-Content $hiddenPs -Raw).Replace('LR_OUT_PATH', (Join-Path $Out 'hidden-ready.txt')) | Set-Content -Path $hiddenPs -Encoding UTF8
-  $hp = Start-Process powershell.exe -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',"$hiddenPs" -PassThru
+# 18: overlay/helper UIs (NVIDIA Overlay and friends) are never listed as apps
+Step '18 NVIDIA Overlay-style helpers never appear in the apps list' {
+  Assert ($Stubborn -ne '' -and (Test-Path $Stubborn)) 'the stubborn test program was not given to the script'
+  $fakeOverlay = Join-Path $Out 'NVIDIA Overlay.exe'
+  Copy-Item $Stubborn $fakeOverlay -Force
+  $ov = Start-Process $fakeOverlay -PassThru
   try {
-    $ready = Join-Path $Out 'hidden-ready.txt'
-    $end = (Get-Date).AddSeconds(25)
-    while (-not (Test-Path $ready) -and (Get-Date) -lt $end) { Tick; Start-Sleep -Milliseconds 400 }
-    Assert (Test-Path $ready) 'hidden-window helper did not start'
-    Start-Sleep -Seconds 2
-    $hproc = Get-Process -Id $hp.Id -ErrorAction SilentlyContinue
-    Assert ($null -ne $hproc) 'helper exited early'
-    Assert ($hproc.MainWindowHandle -ne 0) "helper has no main window handle - the test would prove nothing"
-    Assert ($hproc.MainWindowTitle -match 'LrHiddenTest') "unexpected helper window title: $($hproc.MainWindowTitle)"
+    Start-Sleep -Seconds 3
+    $ovp = Get-Process -Id $ov.Id -ErrorAction SilentlyContinue
+    Assert ($null -ne $ovp) 'fake overlay exited early'
+    Assert ($ovp.MainWindowHandle -ne 0) 'fake overlay has no window - the test would prove nothing'
     $n = CallCount
     Press 111 'a:apps'
     $c = WaitCall 'Open apps' 25 $n 'sendMessage'
     Assert ($null -ne $c) 'no apps list arrived'
     $body = CallJson $c
-    Assert ($body -notmatch 'LrHiddenTest') "hidden window was listed as an app: $body"
-    Assert ($body -notmatch ('"id":' + $hp.Id)) 'hidden helper pid appeared in the apps list'
-    'hidden window (pid ' + $hp.Id + ', handle ' + $hproc.MainWindowHandle + ') absent from the apps list'
+    Assert ($body -notmatch 'NVIDIA') "overlay was listed as a closable app: $body"
+    Shot 'apps-list-no-overlay'
+    'process "' + $ovp.ProcessName + '" (pid ' + $ov.Id + ', visible window "' + $ovp.MainWindowTitle + '") absent from the apps list'
   } finally {
-    Stop-Process -Id $hp.Id -Force -ErrorAction SilentlyContinue
-    Remove-Item (Join-Path $Out 'hidden-ready.txt') -Force -ErrorAction SilentlyContinue
+    Stop-Process -Id $ov.Id -Force -ErrorAction SilentlyContinue
+    Remove-Item $fakeOverlay -Force -ErrorAction SilentlyContinue
   }
 } 90
+
+# 19: a double-click on a fresh folder opens the branded welcome window, Set up installs
+Step '19 first double-click: welcome window, Set up installs and setup opens' {
+  $C = "$Root\C"
+  Extract $C
+  [void](Invoke-RestMethod "$Api/_reset" -TimeoutSec 10)
+  Start-Process "$C\LumiRemote.exe" -WorkingDirectory $C
+  $w = FindWin 'Lumio Windows Remote' 30
+  Assert ($null -ne $w) 'welcome window did not appear on first double-click'
+  Shot 'welcome' 'welcome'
+  ClickBtn $w 'Set up'
+  $t = FindWin 'LumiRemote setup' 40
+  Assert ($null -ne $t) 'token window did not follow Set up'
+  Shot 'welcome-to-token'
+  ClickBtn $t 'Cancel'
+  StopLumi
+  Assert (Get-ItemProperty -Path $RunKey -Name LumiRemote -ErrorAction SilentlyContinue) 'startup entry missing after Set up'
+  'welcome -> Set up -> token window; startup entry present'
+} 120
+
+# 20: the settings window edits the real config.ini
+Step '20 settings window saves close timeout and never_close' {
+  WriteCfg $C $FakeToken '111'
+  Start-Process "$C\LumiRemote.exe" -ArgumentList 'settings' -WorkingDirectory $C
+  $w = FindWin 'Lumio Windows Remote settings' 30
+  Assert ($null -ne $w) 'settings window did not appear'
+  Shot 'settings' 'settings'
+  SetEdit $w '45'
+  ClickBtn $w 'Save'
+  $saved = FindWin 'LumiRemote' 20
+  Assert ($null -ne $saved) 'no confirmation after Save'
+  ClickBtn $saved 'OK'
+  $cfg = Get-Content "$C\config.ini" -Raw
+  Assert ($cfg -match 'close_timeout_seconds=45') "timeout not saved: $cfg"
+  'close_timeout_seconds=45 saved through the settings window'
+} 120
+
+# 21: the uninstall window stops the app and removes the startup entry
+Step '21 uninstall window stops LumiRemote and removes startup' {
+  Start-Process "$C\LumiRemote.exe" -ArgumentList '--autostart' -WorkingDirectory $C
+  Start-Sleep -Seconds 4
+  Assert IsRunning 'LumiRemote did not start for the uninstall test'
+  Start-Process "$C\LumiRemote.exe" -ArgumentList 'uninstall' -WorkingDirectory $C
+  $w = FindWin 'Lumio Windows Remote uninstall' 30
+  Assert ($null -ne $w) 'uninstall window did not appear'
+  Shot 'uninstall' 'uninstall'
+  ClickBtn $w 'Uninstall'
+  $end = (Get-Date).AddSeconds(15)
+  while ((IsRunning) -and (Get-Date) -lt $end) { Tick; Start-Sleep -Milliseconds 500 }
+  Assert (-not (IsRunning)) 'still running after the uninstall window'
+  Assert (-not (Get-ItemProperty -Path $RunKey -Name LumiRemote -ErrorAction SilentlyContinue)) 'startup entry still there'
+  $d = FindWin 'LumiRemote' 15
+  if ($d) { ClickBtn $d 'OK' }
+  'uninstall window stopped the app and removed the startup entry'
+} 120
 
 # 10
 Step '10 launched by Windows at sign-in (--autostart): quiet, but still announces' {

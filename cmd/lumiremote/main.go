@@ -40,8 +40,10 @@ func main() {
 			startDetached(exe)
 			return
 		case "uninstall":
-			_ = removeAutostart()
-			notify("LumiRemote", "LumiRemote will no longer start with Windows.")
+			uninstallWindow()
+			return
+		case "settings":
+			settingsWindow(cfgPath)
 			return
 		case "version", "--version":
 			fmt.Println("LumiRemote", version)
@@ -56,6 +58,20 @@ func main() {
 			notify("LumiRemote", "LumiRemote is already running in the background.\n\nOpen your bot in Telegram and send /menu.\nTo stop it, run Uninstall.bat (or end LumiRemote.exe in Task Manager).")
 		}
 		return
+	}
+
+	if len(os.Args) == 1 && !autostartInstalled(exe) {
+		switch welcomeChoice() {
+		case "install":
+			if err := installAutostart(exe); err != nil {
+				notify("LumiRemote", "Could not turn on start with Windows: "+err.Error())
+				return
+			}
+			startDetached(exe) // the new copy continues with the setup window
+			return
+		case "quit":
+			return
+		}
 	}
 
 	cfg, ok := loadOrAsk(cfgPath, logger)

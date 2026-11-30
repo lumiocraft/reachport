@@ -3,9 +3,11 @@ package main
 import (
 	_ "embed"
 	"encoding/base64"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf16"
@@ -123,11 +125,14 @@ function New-LumioForm([string]$title, [string]$subtitle, [int]$w, [int]$h) {
   $s.Location = New-Object System.Drawing.Point(74, 46)
   $f.Controls.Add($s)
 
-  $tm = New-Object System.Windows.Forms.Timer
-  $tm.Interval = 250
-  $tm.Add_Tick({ try { [void][LrWin]::ShowWindow($f.Handle, 5); [void][LrWin]::SetForegroundWindow($f.Handle) } catch {}; $tm.Stop() })
-  $tm.Start()
-  $f.Add_Shown({ try { [void][LrWin]::ShowWindow($f.Handle, 5) } catch {} })
+  # Event handlers run after this function returns, when its locals are gone.
+  # Anything they touch must live in script scope.
+  $script:LrForm = $f
+  $script:LrTimer = New-Object System.Windows.Forms.Timer
+  $script:LrTimer.Interval = 250
+  $script:LrTimer.Add_Tick({ try { [void][LrWin]::ShowWindow($script:LrForm.Handle, 5); [void][LrWin]::SetForegroundWindow($script:LrForm.Handle) } catch {}; try { $script:LrTimer.Stop() } catch {} })
+  $script:LrTimer.Start()
+  $f.Add_Shown({ try { [void][LrWin]::ShowWindow($script:LrForm.Handle, 5) } catch {} })
   return $f
 }
 
@@ -258,19 +263,182 @@ try {
   $ok.DialogResult = [System.Windows.Forms.DialogResult]::OK
   $f.AcceptButton = $ok
   $f.Controls.Add($ok)
-  $watch = New-Object System.Windows.Forms.Timer
-  $watch.Interval = 1000
-  $watch.Add_Tick({
-    if (Test-Path $done) { $watch.Stop(); $f.Close(); return }
+  $script:LrDone = $done
+  $script:LrCodeFile = $codeFile
+  $script:LrCodeLabel = $code
+  $script:LrPairForm = $f
+  $script:LrWatch = New-Object System.Windows.Forms.Timer
+  $script:LrWatch.Interval = 1000
+  $script:LrWatch.Add_Tick({
+    if (Test-Path $script:LrDone) { $script:LrWatch.Stop(); $script:LrPairForm.Close(); return }
     try {
-      $c = (Get-Content $codeFile -Raw).Trim()
-      if ($c -and $c -ne $code.Text) { $code.Text = $c }
+      $c = (Get-Content $script:LrCodeFile -Raw).Trim()
+      if ($c -and $c -ne $script:LrCodeLabel.Text) { $script:LrCodeLabel.Text = $c }
     } catch {}
   })
-  $watch.Start()
+  $script:LrWatch.Start()
   [void]$f.ShowDialog()
 } finally {
   Remove-Item $lock -Force -ErrorAction SilentlyContinue
 }
 `, "LR_DIR="+dir, "LR_LOGO="+logoPath())
+}
+
+// welcomeChoice is shown when LumiRemote is double-clicked but not installed
+// yet. It returns "install", "once" or "quit".
+func welcomeChoice() string {
+	out, err := psRun(30*time.Minute, uiPreamble+`
+$f = New-LumioForm 'Lumio Windows Remote' 'Control this laptop from Telegram' 560 330
+$h = New-Object System.Windows.Forms.Label
+$h.Location = New-Object System.Drawing.Point(20, 84)
+$h.Size = New-Object System.Drawing.Size(520, 110)
+$h.ForeColor = $script:LrMute
+$h.Text = "Welcome. LumiRemote runs quietly in the background and answers only your Telegram account: safe shutdown, restart, sleep, lock, screenshot, volume and more." + [Environment]::NewLine + [Environment]::NewLine + "Set it up once (about 3 minutes) and it starts with Windows. No server, no open port, no account except your own free Telegram bot."
+$f.Controls.Add($h)
+$ok = New-LumioButton 'Set up' $true 130 236
+$ok.DialogResult = [System.Windows.Forms.DialogResult]::OK
+$f.AcceptButton = $ok
+$f.Controls.Add($ok)
+$once = New-LumioButton 'Run once' $false 236 236
+$once.DialogResult = [System.Windows.Forms.DialogResult]::No
+$f.Controls.Add($once)
+$c = New-LumioButton 'Quit' $false 342 236
+$c.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+$f.CancelButton = $c
+$f.Controls.Add($c)
+switch ($f.ShowDialog()) {
+  ([System.Windows.Forms.DialogResult]::OK) { 'install' }
+  ([System.Windows.Forms.DialogResult]::No) { 'once' }
+  default { 'quit' }
+}
+`, "LR_LOGO="+logoPath())
+	if err != nil {
+		return "quit"
+	}
+	return strings.TrimSpace(out)
+}
+
+// settingsWindow edits the two user-facing settings in config.ini.
+func settingsWindow(cfgPath string) {
+	cfg, err := loadConfig(cfgPath)
+	if err != nil && !os.IsNotExist(unwrap(err)) {
+		notify("LumiRemote", "There is a problem in config.ini: "+err.Error()+"\n\nFile: "+cfgPath)
+		return
+	}
+	out, err := psRun(30*time.Minute, uiPreamble+`
+$f = New-LumioForm 'Lumio Windows Remote settings' 'Saved in config.ini next to the program' 560 356
+$l1 = New-Object System.Windows.Forms.Label
+$l1.Text = 'Seconds apps get to close politely during a safe shutdown (5 to 600):'
+$l1.ForeColor = $script:LrMute
+$l1.AutoSize = $true
+$l1.Location = New-Object System.Drawing.Point(20, 86)
+$f.Controls.Add($l1)
+$t1 = New-Object System.Windows.Forms.TextBox
+$t1.Location = New-Object System.Drawing.Point(20, 110)
+$t1.Size = New-Object System.Drawing.Size(120, 28)
+$t1.BackColor = $script:LrNavy2
+$t1.ForeColor = $script:LrInk
+$t1.BorderStyle = 'FixedSingle'
+$t1.Text = $env:LR_TIMEOUT
+$f.Controls.Add($t1)
+$l2 = New-Object System.Windows.Forms.Label
+$l2.Text = 'Programs LumiRemote must never close (comma separated, without .exe):'
+$l2.ForeColor = $script:LrMute
+$l2.AutoSize = $true
+$l2.Location = New-Object System.Drawing.Point(20, 156)
+$f.Controls.Add($l2)
+$t2 = New-Object System.Windows.Forms.TextBox
+$t2.Location = New-Object System.Drawing.Point(20, 180)
+$t2.Size = New-Object System.Drawing.Size(520, 28)
+$t2.BackColor = $script:LrNavy2
+$t2.ForeColor = $script:LrInk
+$t2.BorderStyle = 'FixedSingle'
+$t2.Text = $env:LR_NEVER
+$f.Controls.Add($t2)
+$hint = New-Object System.Windows.Forms.Label
+$hint.Text = 'Changes apply the next time LumiRemote starts.'
+$hint.ForeColor = $script:LrMute
+$hint.AutoSize = $true
+$hint.Location = New-Object System.Drawing.Point(20, 226)
+$f.Controls.Add($hint)
+$ok = New-LumioButton 'Save' $true 348 288
+$ok.DialogResult = [System.Windows.Forms.DialogResult]::OK
+$f.AcceptButton = $ok
+$f.Controls.Add($ok)
+$c = New-LumioButton 'Cancel' $false 452 288
+$c.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+$f.CancelButton = $c
+$f.Controls.Add($c)
+if ($f.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { $t1.Text.Trim() + '|' + $t2.Text.Trim() }
+`, "LR_TIMEOUT="+fmt.Sprint(cfg.CloseTimeoutSeconds), "LR_NEVER="+strings.Join(cfg.NeverClose, ","), "LR_LOGO="+logoPath())
+	out = strings.TrimSpace(out)
+	if err != nil || out == "" {
+		return
+	}
+	parts := strings.SplitN(out, "|", 2)
+	if len(parts) != 2 {
+		return
+	}
+	n, cerr := strconv.Atoi(parts[0])
+	if cerr != nil || n < 5 || n > 600 {
+		notify("LumiRemote", "Not saved: the close timeout must be a number from 5 to 600.")
+		return
+	}
+	names := []string{}
+	for _, w := range strings.Split(parts[1], ",") {
+		w = strings.TrimSpace(w)
+		if w != "" && !strings.ContainsAny(w, "/\\\r\n") {
+			names = append(names, w)
+		}
+	}
+	if err := setKey(cfgPath, "close_timeout_seconds", fmt.Sprint(n)); err != nil {
+		notify("LumiRemote", "Could not save config.ini: "+err.Error())
+		return
+	}
+	if err := setKey(cfgPath, "never_close", strings.Join(names, ",")); err != nil {
+		notify("LumiRemote", "Could not save config.ini: "+err.Error())
+		return
+	}
+	notify("LumiRemote", "Settings saved. They apply the next time LumiRemote starts.")
+}
+
+// uninstallWindow asks, then stops the background instance and removes the
+// startup entry. Files are left for the user to delete.
+func uninstallWindow() {
+	out, err := psRun(30*time.Minute, uiPreamble+`
+$f = New-LumioForm 'Lumio Windows Remote uninstall' 'Stop and remove from Windows startup' 560 268
+$h = New-Object System.Windows.Forms.Label
+$h.Location = New-Object System.Drawing.Point(20, 84)
+$h.Size = New-Object System.Drawing.Size(520, 66)
+$h.ForeColor = $script:LrMute
+$h.Text = "This stops LumiRemote and removes it from Windows startup." + [Environment]::NewLine + "Your files stay in this folder; you can delete the folder yourself."
+$f.Controls.Add($h)
+$ok = New-LumioButton 'Uninstall' $true 236 200
+$ok.DialogResult = [System.Windows.Forms.DialogResult]::OK
+$f.AcceptButton = $ok
+$f.Controls.Add($ok)
+$c = New-LumioButton 'Cancel' $false 342 200
+$c.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+$f.CancelButton = $c
+$f.Controls.Add($c)
+if ($f.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { 'yes' }
+`, "LR_LOGO="+logoPath())
+	if err != nil || strings.TrimSpace(out) != "yes" {
+		return
+	}
+	_, _ = ps(`Get-Process LumiRemote -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $env:LR_SELF } | Stop-Process -Force`, "LR_SELF="+strconv.Itoa(os.Getpid()))
+	if err := removeAutostart(); err != nil {
+		notify("LumiRemote", "Could not remove the startup entry: "+err.Error())
+		return
+	}
+	notify("LumiRemote", "LumiRemote is stopped and will no longer start with Windows.\n\nYour files are not deleted. You can delete this folder yourself.")
+}
+
+// autostartInstalled reports whether the Windows startup entry points at this exe.
+func autostartInstalled(exe string) bool {
+	out, err := runCmd("reg", "query", runKey, "/v", "LumiRemote")
+	if err != nil {
+		return false
+	}
+	return strings.Contains(strings.ToLower(out), strings.ToLower(exe))
 }
