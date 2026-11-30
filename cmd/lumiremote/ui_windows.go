@@ -482,6 +482,7 @@ $ok = New-LumioButton 'Set up' $true 444 260
 $ok.DialogResult = [System.Windows.Forms.DialogResult]::OK
 $f.AcceptButton = $ok
 $f.Controls.Add($ok)
+$f.Add_Shown({ $ok.Select() })
 switch ($f.ShowDialog()) {
   ([System.Windows.Forms.DialogResult]::OK) { 'install' }
   ([System.Windows.Forms.DialogResult]::No) { 'once' }
@@ -593,6 +594,7 @@ $ok = New-LumioButton 'Uninstall' $true 452 200
 $ok.DialogResult = [System.Windows.Forms.DialogResult]::OK
 $f.AcceptButton = $ok
 $f.Controls.Add($ok)
+$f.Add_Shown({ $ok.Select() })
 if ($f.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { 'yes' }
 `, "LR_LOGO="+logoPath())
 	uilogf("uninstall window: out=%q err=%v", strings.TrimSpace(out), err)

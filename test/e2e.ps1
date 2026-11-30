@@ -259,8 +259,9 @@ function ClickBtn($w, [string]$name) {
     try {
       if ($k.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button -and $k.Current.Name -and $k.Current.Name.Trim() -ieq $name) {
         $tried += 'uia-invoke'
+        Trace "clickbtn '$name': uia invoke on [$($k.Current.Name)]"
         try { $k.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() } catch { Trace "uia invoke failed: $_" }
-        if (WaitClosed $w) { return }
+        if (WaitClosed $w) { Trace "clickbtn '$name': closed after uia-invoke"; return }
         break
       }
     } catch {}
@@ -270,27 +271,31 @@ function ClickBtn($w, [string]$name) {
   if (-not $btn) { $btn = @(WinChildren $w.Hwnd | Where-Object { $_.Class -ieq 'Button' }) | Select-Object -First 1 }
   if ($btn) {
     $tried += 'bm_click'
+    Trace "clickbtn '$name': bm_click on $($btn.Class) [$($btn.Text)]"
     [void][E2e.W32]::SendMessage($btn.Hwnd, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)
-    if (WaitClosed $w) { return }
+    if (WaitClosed $w) { Trace "clickbtn '$name': closed after bm_click"; return }
   }
   # 3. a plain Win32 dialog (message box) answers to IDOK
   $tried += 'dlgitem_idok'
   $ok = [E2e.W32]::GetDlgItem($w.Hwnd, 1)
   if ($ok -ne [IntPtr]::Zero) {
+    Trace "clickbtn '$name': dlgitem IDOK"
     [void][E2e.W32]::SendMessage($ok, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)
-    if (WaitClosed $w) { return }
+    if (WaitClosed $w) { Trace "clickbtn '$name': closed after dlgitem_idok"; return }
   }
   $tried += 'wm_command_idok'
+  Trace "clickbtn '$name': wm_command IDOK"
   [void][E2e.W32]::PostMessage($w.Hwnd, 0x0111, [IntPtr]1, [IntPtr]0)
-  if (WaitClosed $w) { return }
+  if (WaitClosed $w) { Trace "clickbtn '$name': closed after wm_command_idok"; return }
   # 4. last resort: give it the keyboard
   $tried += 'enter'
+  Trace "clickbtn '$name': sendkeys ENTER"
   try {
     [void][E2e.W32]::SetForegroundWindow($w.Hwnd)
     Start-Sleep -Milliseconds 300
     [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
   } catch {}
-  if (WaitClosed $w) { return }
+  if (WaitClosed $w) { Trace "clickbtn '$name': closed after enter"; return }
   $dump = (@(WinChildren $w.Hwnd | ForEach-Object { "$($_.Class)=[$($_.Text)]" }) -join ' | ')
   throw "could not close window '$($w.Title)' with '$name' (tried: $($tried -join ', ')); child windows: $dump"
 }
