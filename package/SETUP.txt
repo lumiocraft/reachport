@@ -1,0 +1,29 @@
+LumiRemote - setup (about 3 minutes)
+
+1. Extract this whole zip into a folder you will keep, for example C:\LumiRemote.
+2. Double-click Install.bat.
+3. A window asks for a bot token. To get one (free): in Telegram open @BotFather,
+   send /newbot, pick a name and a username ending in "bot", copy the token it sends.
+   Paste it in the window and click OK.
+4. Open your new bot in Telegram and press Start. A pairing code appears on the laptop screen.
+   Type that code to the bot. Done: it sends you "Laptop is on now" with the buttons.
+
+From now on it starts with Windows and messages you "Laptop is on now" each time the laptop
+starts or wakes up. To remove it: double-click Uninstall.bat.
+
+Notes
+- Only the Telegram account you paired can control the laptop.
+- It cannot turn on a laptop that is fully powered off.
+- Windows SmartScreen may warn because the program is not code-signed: More info, then Run anyway.
+- Keep the folder where it is (the startup entry points to it). If you move it, run Install.bat again.
+
+بالعربي
+1. فك ضغط الملف كله في فولدر هتسيبه مكانه، مثلا C:\LumiRemote
+2. دوس دبل كليك على Install.bat
+3. هتظهر نافذة بتطلب التوكن. افتح @BotFather في تليجرام، ابعت /newbot، اختار اسم وusername ينتهي بـ bot،
+   وانسخ التوكن اللي هيبعته. الصقه في النافذة واضغط OK.
+4. افتح البوت بتاعك في تليجرام واضغط Start. هيظهر كود على شاشة اللابتوب. اكتب الكود للبوت.
+   خلاص: هيبعتلك "Laptop is on now" ومعاها الأزرار.
+
+بعد كده بيشتغل مع الويندوز لوحده وكل ما اللابتوب يشتغل أو يصحى هيبعتلك رسالة.
+لو ظهر تحذير SmartScreen: More info ثم Run anyway. للإلغاء: Uninstall.bat

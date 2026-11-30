@@ -1,0 +1,4 @@
+dist/
+config.ini
+!package/config.ini
+*.log
