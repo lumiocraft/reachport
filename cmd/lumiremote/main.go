@@ -64,9 +64,11 @@ func main() {
 		switch welcomeChoice() {
 		case "install":
 			if err := installAutostart(exe); err != nil {
+				log.Printf("installAutostart failed: %v", err)
 				notify("LumiRemote", "Could not turn on start with Windows: "+err.Error())
 				return
 			}
+			log.Printf("installed startup entry, starting the setup copy")
 			startDetached(exe) // the new copy continues with the setup window
 			return
 		case "quit":
