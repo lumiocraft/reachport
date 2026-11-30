@@ -76,7 +76,9 @@ func main() {
 	defer stop()
 
 	bot.popup = func(title, text string) { go notify(title, text) }
+	bot.pairPopup = showPairing
 	bot.onPair = func(id int64) {
+		pairingDone()
 		if err := setKey(cfgPath, "owner_id", fmt.Sprint(id)); err != nil {
 			logger.Printf("could not save owner_id: %v", err)
 			bot.say(ctx, "⚠ Paired, but I could not save it to config.ini: "+err.Error(), nil)

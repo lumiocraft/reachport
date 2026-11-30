@@ -2,9 +2,13 @@
 setlocal
 cd /d "%~dp0"
 set "LR_DIR=%~dp0"
+title Lumio Windows Remote - Install
 echo.
-echo  LumiRemote installer
-echo  ====================
+echo   ==========================================================
+echo    LUMIO WINDOWS REMOTE  (LumiRemote)
+echo    Control this laptop from Telegram - safe shutdown included
+echo   ==========================================================
+echo.
 echo  Folder: %~dp0
 echo.
 echo "%~dp0" | find /i "\Temp\" >nul && (

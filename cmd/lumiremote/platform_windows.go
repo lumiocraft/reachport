@@ -27,7 +27,6 @@ var (
 
 	pKeybd       = user32.NewProc("keybd_event")
 	pLockWS      = user32.NewProc("LockWorkStation")
-	pMsgBox      = user32.NewProc("MessageBoxW")
 	pCreateMutex = kernel32.NewProc("CreateMutexW")
 	pPowerStatus = kernel32.NewProc("GetSystemPowerStatus")
 	pMemStatus   = kernel32.NewProc("GlobalMemoryStatusEx")
@@ -43,12 +42,6 @@ const createNoWindow = 0x08000000
 // window is exactly such a window.
 func hide(c *exec.Cmd) {
 	c.SysProcAttr = &syscall.SysProcAttr{CreationFlags: createNoWindow}
-}
-
-func notify(title, text string) {
-	t, _ := syscall.UTF16PtrFromString(title)
-	x, _ := syscall.UTF16PtrFromString(text)
-	pMsgBox.Call(0, uintptr(unsafe.Pointer(x)), uintptr(unsafe.Pointer(t)), 0x40) // MB_ICONINFORMATION
 }
 
 func openInEditor(path string) {
@@ -267,9 +260,10 @@ func (winPlatform) Media(k string) error {
 
 func (p winPlatform) ListApps() ([]App, error) {
 	out, err := ps(`
-$ex=@('explorer','TextInputHost','SearchHost','StartMenuExperienceHost','ShellExperienceHost','LockApp',$env:LR_SELF)
+if (-not ('LrVis' -as [type])) { Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public class LrVis { [DllImport("user32.dll")] public static extern bool IsWindowVisible(System.IntPtr h); }' }
+$ex=@('explorer','TextInputHost','SearchHost','StartMenuExperienceHost','ShellExperienceHost','LockApp','NVIDIA Overlay','NVIDIA Share','nvsphelper','nvsphelper64',$env:LR_SELF)
 if ($env:LR_NEVER) { $ex += ($env:LR_NEVER -split ',' | Where-Object { $_ -ne '' }) }
-$r=@(Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -ne '' -and ($ex -notcontains $_.ProcessName) } | Select-Object Id,ProcessName,MainWindowTitle)
+$r=@(Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -ne '' -and [LrVis]::IsWindowVisible($_.MainWindowHandle) -and ($ex -notcontains $_.ProcessName) } | Select-Object Id,ProcessName,MainWindowTitle)
 ConvertTo-Json -InputObject $r -Compress`, "LR_SELF="+p.self, "LR_NEVER="+strings.Join(p.never, ","))
 	if err != nil {
 		return nil, err
@@ -392,60 +386,4 @@ func (winPlatform) Battery() string {
 func (winPlatform) UptimeSeconds() int64 {
 	up, _, _ := pTick64.Call()
 	return int64(up / 1000)
-}
-
-// promptToken shows a small window asking for the bot token. ok is false if the user cancels.
-func promptToken(msg string) (string, bool) {
-	out, err := psRun(30*time.Minute, `
-Add-Type -AssemblyName System.Windows.Forms
-Add-Type -AssemblyName System.Drawing
-[System.Windows.Forms.Application]::EnableVisualStyles()
-$f = New-Object System.Windows.Forms.Form
-$f.Text = 'LumiRemote setup'
-$f.ClientSize = New-Object System.Drawing.Size(540, 330)
-$f.StartPosition = 'CenterScreen'
-$f.FormBorderStyle = 'FixedDialog'
-$f.MaximizeBox = $false
-$f.MinimizeBox = $false
-$f.TopMost = $true
-$f.Font = New-Object System.Drawing.Font('Segoe UI', 10)
-$h = New-Object System.Windows.Forms.Label
-$h.Location = New-Object System.Drawing.Point(20, 15)
-$h.Size = New-Object System.Drawing.Size(500, 190)
-$h.Text = "Welcome! Create your own free Telegram bot first (1 minute):" + [Environment]::NewLine + [Environment]::NewLine + "1. In Telegram, open @BotFather and send /newbot" + [Environment]::NewLine + "2. Choose a name, then a username that ends with bot" + [Environment]::NewLine + "3. BotFather sends a token like 123456789:AAE... Copy it" + [Environment]::NewLine + [Environment]::NewLine + "Then paste the token here and click OK."
-$f.Controls.Add($h)
-$e = New-Object System.Windows.Forms.Label
-$e.Location = New-Object System.Drawing.Point(20, 205)
-$e.Size = New-Object System.Drawing.Size(500, 24)
-$e.ForeColor = [System.Drawing.Color]::Firebrick
-$e.Text = $env:LR_ARG
-$f.Controls.Add($e)
-$t = New-Object System.Windows.Forms.TextBox
-$t.Location = New-Object System.Drawing.Point(20, 235)
-$t.Size = New-Object System.Drawing.Size(500, 26)
-$f.Controls.Add($t)
-$ok = New-Object System.Windows.Forms.Button
-$ok.Text = 'OK'
-$ok.Location = New-Object System.Drawing.Point(330, 280)
-$ok.Size = New-Object System.Drawing.Size(90, 30)
-$ok.DialogResult = [System.Windows.Forms.DialogResult]::OK
-$f.AcceptButton = $ok
-$f.Controls.Add($ok)
-$c = New-Object System.Windows.Forms.Button
-$c.Text = 'Cancel'
-$c.Location = New-Object System.Drawing.Point(430, 280)
-$c.Size = New-Object System.Drawing.Size(90, 30)
-$c.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
-$f.CancelButton = $c
-$f.Controls.Add($c)
-Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public class LrShowWin { [DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int c); }'
-$tm = New-Object System.Windows.Forms.Timer
-$tm.Interval = 250
-$tm.Add_Tick({ try { [void][LrShowWin]::ShowWindow($f.Handle, 5) } catch {}; $tm.Stop() })
-$tm.Start()
-$f.Add_Shown({ [void][LrShowWin]::ShowWindow($f.Handle, 5); $t.Focus() })
-if ($f.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { $t.Text.Trim() }
-`, "LR_ARG="+msg)
-	out = strings.TrimSpace(out)
-	return out, err == nil && out != ""
 }

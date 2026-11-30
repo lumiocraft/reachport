@@ -18,6 +18,8 @@ func newPlatform() Platform                 { return stub{} }
 func (stub) SetNeverClose([]string)         {}
 func singleInstance() bool                  { return true }
 func notify(title, text string)             { fmt.Fprintln(os.Stderr, title+": "+text) }
+func showPairing(code string)               {}
+func pairingDone()                          {}
 func openInEditor(path string)              {}
 func installAutostart(exe string) error     { return errUnsupported }
 func removeAutostart() error                { return errUnsupported }

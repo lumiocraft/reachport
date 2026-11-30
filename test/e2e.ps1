@@ -465,6 +465,58 @@ Step '08 volume, media keys and brightness answer' {
   $r -join "`n"
 } 90
 
+# 17: the background process is measured, small and steady
+Step '17 background memory use is measured and stays small' {
+  Start-Sleep -Seconds 45
+  $p = Get-Process LumiRemote -ErrorAction SilentlyContinue | Select-Object -First 1
+  Assert ($null -ne $p) 'LumiRemote is not running'
+  $ws = [math]::Round($p.WorkingSet64 / 1MB, 1)
+  $pm = [math]::Round($p.PrivateMemorySize64 / 1MB, 1)
+  Assert ($ws -lt 40) "working set too big: $ws MB"
+  "working set $ws MB, private memory $pm MB after a 45-second idle soak (budget: under 40 MB)"
+} 90
+
+# 18: windows that are not on screen are not listed as apps, and cannot be closed
+Step '18 hidden helper windows never appear in the apps list' {
+  $hiddenPs = Join-Path $Out 'hidden-window.ps1'
+  Set-Content -Path $hiddenPs -Encoding UTF8 -Value @'
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public class LrHid { [DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int c); }'
+$f = New-Object System.Windows.Forms.Form
+$f.Text = 'LrHiddenTest Helper Window'
+$f.Width = 300; $f.Height = 120
+$f.Show()
+[System.Windows.Forms.Application]::DoEvents()
+[void][LrHid]::ShowWindow($f.Handle, 0)   # SW_HIDE: the window handle stays, it leaves the screen
+Set-Content -Path 'LR_OUT_PATH' -Value $PID -Encoding ASCII
+while ($true) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 200 }
+'@
+  (Get-Content $hiddenPs -Raw).Replace('LR_OUT_PATH', (Join-Path $Out 'hidden-ready.txt')) | Set-Content -Path $hiddenPs -Encoding UTF8
+  $hp = Start-Process powershell.exe -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File',"$hiddenPs" -PassThru
+  try {
+    $ready = Join-Path $Out 'hidden-ready.txt'
+    $end = (Get-Date).AddSeconds(25)
+    while (-not (Test-Path $ready) -and (Get-Date) -lt $end) { Tick; Start-Sleep -Milliseconds 400 }
+    Assert (Test-Path $ready) 'hidden-window helper did not start'
+    Start-Sleep -Seconds 2
+    $hproc = Get-Process -Id $hp.Id -ErrorAction SilentlyContinue
+    Assert ($null -ne $hproc) 'helper exited early'
+    Assert ($hproc.MainWindowHandle -ne 0) "helper has no main window handle - the test would prove nothing"
+    Assert ($hproc.MainWindowTitle -match 'LrHiddenTest') "unexpected helper window title: $($hproc.MainWindowTitle)"
+    $n = CallCount
+    Press 111 'a:apps'
+    $c = WaitCall 'Open apps' 25 $n 'sendMessage'
+    Assert ($null -ne $c) 'no apps list arrived'
+    $body = CallJson $c
+    Assert ($body -notmatch 'LrHiddenTest') "hidden window was listed as an app: $body"
+    Assert ($body -notmatch ('"id":' + $hp.Id)) 'hidden helper pid appeared in the apps list'
+    'hidden window (pid ' + $hp.Id + ', handle ' + $hproc.MainWindowHandle + ') absent from the apps list'
+  } finally {
+    Stop-Process -Id $hp.Id -Force -ErrorAction SilentlyContinue
+    Remove-Item (Join-Path $Out 'hidden-ready.txt') -Force -ErrorAction SilentlyContinue
+  }
+} 90
+
 # 10
 Step '10 launched by Windows at sign-in (--autostart): quiet, but still announces' {
   StopLumi
@@ -556,7 +608,7 @@ Step '14 first run: token window (bad then good token), pairing code, paired and
   Assert ($null -ne $p) 'pairing code did not appear on the laptop'
   $pt = WinText $p
   Shot 'pairing-code' 'pairing-code'
-  $code = [regex]::Match($pt, 'Pairing code: (\d{6})').Groups[1].Value
+  $code = [regex]::Match($pt, '(?<!\d)(\d{6})(?!\d)').Groups[1].Value
   Assert ($code.Length -eq 6) "no code in: $pt"
   $sent = CallJson (WaitCall 'type the 6-digit code' 15 $n 'sendMessage')
   Assert (-not ($sent -match $code)) 'code leaked into Telegram'

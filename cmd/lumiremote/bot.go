@@ -31,6 +31,7 @@ type Bot struct {
 	// Pairing (only while owner_id is not set): a code shown on the laptop screen proves
 	// the person pairing is physically at the laptop.
 	popup      func(title, text string) // shows a message on the laptop screen
+	pairPopup  func(code string)        // branded pairing window; falls back to popup when nil
 	onPair     func(id int64)           // saves owner_id and activates the bot
 	pairCode   string
 	pairExpiry time.Time
@@ -669,7 +670,9 @@ func (b *Bot) handlePairing(ctx context.Context, m *Message) {
 			b.pairCode, b.pairTries = b.newCode(), 0
 			b.pairExpiry = b.now().Add(10 * time.Minute)
 		}
-		if b.popup != nil {
+		if b.pairPopup != nil {
+			b.pairPopup(b.pairCode)
+		} else if b.popup != nil {
 			b.popup("LumiRemote pairing", "Pairing code: "+b.pairCode+"\n\nType this code in your bot in Telegram. It works for 10 minutes.\nIf you did not ask for this, ignore it.")
 		}
 		reply("🔐 To pair, type the 6-digit code shown on your laptop screen.")
