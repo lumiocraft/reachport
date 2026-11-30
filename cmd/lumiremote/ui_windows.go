@@ -64,6 +64,78 @@ func psAsync(script string, env ...string) {
 // region elsewhere), a dark title bar and the Lumio logo.
 const uiPreamble = `
 Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+$lrCsharp = @'
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Windows.Forms;
+namespace LrGlass {
+  public class Dpi {
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    static extern bool SetProcessDpiAwarenessContext(IntPtr c);
+    public static void Init() { try { SetProcessDpiAwarenessContext(new IntPtr(-4)); } catch {} }
+  }
+  public class GlassButton : Button {
+    public bool Primary;
+    public Color FillTop; public Color FillBottom; public Color BorderColor;
+    public Color HoverTop; public Color HoverBottom;
+    public Color PressTop; public Color PressBottom;
+    public Color TextColor;
+    bool hover; bool press;
+    public GlassButton() {
+      SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+      BackColor = Color.Transparent;
+      Size = new Size(96, 32);
+    }
+    protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
+    protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
+    protected override void OnMouseDown(MouseEventArgs e) { press = true; Invalidate(); base.OnMouseDown(e); }
+    protected override void OnMouseUp(MouseEventArgs e) { press = false; Invalidate(); base.OnMouseUp(e); }
+    protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+    protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+    protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
+    static GraphicsPath Round(Rectangle r, int d) {
+      GraphicsPath p = new GraphicsPath();
+      p.AddArc(r.X, r.Y, d, d, 180, 90);
+      p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+      p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+      p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+      p.CloseFigure();
+      return p;
+    }
+    protected override void OnPaint(PaintEventArgs e) {
+      Graphics g = e.Graphics;
+      g.SmoothingMode = SmoothingMode.AntiAlias;
+      Rectangle r = new Rectangle(0, 0, Width - 1, Height - 1);
+      Color top = FillTop, bot = FillBottom, bd = BorderColor, tx = TextColor;
+      if (!Enabled) { top = Color.FromArgb(70, top); bot = Color.FromArgb(70, bot); bd = Color.FromArgb(70, bd); tx = Color.FromArgb(120, tx); }
+      else if (press) { top = PressTop; bot = PressBottom; }
+      else if (hover) { top = HoverTop; bot = HoverBottom; }
+      using (GraphicsPath pth = Round(r, 16)) {
+        using (LinearGradientBrush br = new LinearGradientBrush(r, top, bot, LinearGradientMode.Vertical)) g.FillPath(br, pth);
+        if (Enabled) {
+          g.SetClip(pth);
+          Rectangle hr = new Rectangle(0, 0, Width, Height / 2);
+          int sa = Primary ? 46 : 26;
+          using (LinearGradientBrush sp = new LinearGradientBrush(hr, Color.FromArgb(sa, Color.White), Color.FromArgb(0, Color.White), LinearGradientMode.Vertical)) g.FillRectangle(sp, hr);
+          g.ResetClip();
+        }
+        using (Pen pen = new Pen(bd, 1f)) g.DrawPath(pen, pth);
+        if (Focused && Enabled) {
+          Rectangle fr = new Rectangle(3, 3, Width - 7, Height - 7);
+          using (GraphicsPath fp = Round(fr, 10))
+          using (Pen pen = new Pen(Color.FromArgb(160, Color.White), 1f)) g.DrawPath(pen, fp);
+        }
+      }
+      TextRenderer.DrawText(g, Text, Font, new Rectangle(0, 0, Width, Height), tx, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+    }
+  }
+}
+'@
+if (-not ('LrGlass.GlassButton' -as [type])) {
+  Add-Type -TypeDefinition $lrCsharp -ReferencedAssemblies System.Windows.Forms,System.Drawing
+}
+[LrGlass.Dpi]::Init()
 [System.Windows.Forms.Application]::EnableVisualStyles()
 $script:LrNavy  = [System.Drawing.Color]::FromArgb(11,36,27)
 $script:LrNavy2 = [System.Drawing.Color]::FromArgb(20,56,42)
@@ -117,15 +189,35 @@ function New-LumioForm([string]$title, [string]$subtitle, [int]$w, [int]$h) {
   $f.BackColor = $script:LrNavy
   $f.ForeColor = $script:LrInk
   $f.Font = LrFont 10
+  $f.DoubleBuffered = $true
 
-  # glass body: soft vertical gradient instead of a flat fill
+  # layered glass material, painted: deep gradient, a specular band on top,
+  # a soft light bloom and a vignette at the bottom
   $f.Add_Paint({ param($s, $e)
     $r = $s.ClientRectangle
-    if ($r.Width -gt 0 -and $r.Height -gt 0) {
-      $br = New-Object System.Drawing.Drawing2D.LinearGradientBrush($r, $script:LrNavy, $script:LrNavy2, [System.Drawing.Drawing2D.LinearGradientMode]::Vertical)
-      $e.Graphics.FillRectangle($br, $r)
-      $br.Dispose()
-    }
+    if ($r.Width -le 0 -or $r.Height -le 0) { return }
+    $g = $e.Graphics
+    $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+    $top = [System.Drawing.Color]::FromArgb(14,44,34)
+    $bot = [System.Drawing.Color]::FromArgb(8,28,21)
+    $br = New-Object System.Drawing.Drawing2D.LinearGradientBrush($r, $top, $bot, [System.Drawing.Drawing2D.LinearGradientMode]::Vertical)
+    $g.FillRectangle($br, $r)
+    $br.Dispose()
+    $sr = New-Object System.Drawing.Rectangle(0, 0, $r.Width, 100)
+    $sb = New-Object System.Drawing.Drawing2D.LinearGradientBrush($sr, [System.Drawing.Color]::FromArgb(30,255,255,255), [System.Drawing.Color]::FromArgb(0,255,255,255), [System.Drawing.Drawing2D.LinearGradientMode]::Vertical)
+    $g.FillRectangle($sb, $sr)
+    $sb.Dispose()
+    $gp = New-Object System.Drawing.Drawing2D.GraphicsPath
+    $gp.AddEllipse($r.Width - 300, -160, 420, 300)
+    $pg = New-Object System.Drawing.Drawing2D.PathGradientBrush($gp)
+    $pg.CenterColor = [System.Drawing.Color]::FromArgb(24,127,212,168)
+    $pg.SurroundColors = @([System.Drawing.Color]::FromArgb(0,127,212,168))
+    $g.FillEllipse($pg, $r.Width - 300, -160, 420, 300)
+    $pg.Dispose(); $gp.Dispose()
+    $vr = New-Object System.Drawing.Rectangle(0, ($r.Height - 130), $r.Width, 130)
+    $vb = New-Object System.Drawing.Drawing2D.LinearGradientBrush($vr, [System.Drawing.Color]::FromArgb(0,0,0,0), [System.Drawing.Color]::FromArgb(64,0,0,0), [System.Drawing.Drawing2D.LinearGradientMode]::Vertical)
+    $g.FillRectangle($vb, $vr)
+    $vb.Dispose()
   })
 
   # rounded corners and a dark title bar from the Desktop Window Manager;
@@ -156,9 +248,10 @@ function New-LumioForm([string]$title, [string]$subtitle, [int]$w, [int]$h) {
   if ($env:LR_LOGO -and (Test-Path $env:LR_LOGO)) {
     $pb = New-Object System.Windows.Forms.PictureBox
     $pb.Size = New-Object System.Drawing.Size(44, 44)
-    $pb.Location = New-Object System.Drawing.Point(18, 16)
+    $pb.Location = New-Object System.Drawing.Point(20, 18)
     $pb.SizeMode = 'Zoom'
     $pb.Image = [System.Drawing.Image]::FromFile($env:LR_LOGO)
+    $pb.BackColor = [System.Drawing.Color]::Transparent
     $f.Controls.Add($pb)
   }
 
@@ -166,16 +259,18 @@ function New-LumioForm([string]$title, [string]$subtitle, [int]$w, [int]$h) {
   $t.Text = 'Lumio Windows Remote'
   $t.Font = LrFont 13.5 1
   $t.ForeColor = $script:LrInk
+  $t.BackColor = [System.Drawing.Color]::Transparent
   $t.AutoSize = $true
-  $t.Location = New-Object System.Drawing.Point(74, 18)
+  $t.Location = New-Object System.Drawing.Point(76, 20)
   $f.Controls.Add($t)
 
   $s = New-Object System.Windows.Forms.Label
   $s.Text = $subtitle
   $s.Font = LrFont 9
   $s.ForeColor = $script:LrMute
+  $s.BackColor = [System.Drawing.Color]::Transparent
   $s.AutoSize = $true
-  $s.Location = New-Object System.Drawing.Point(74, 46)
+  $s.Location = New-Object System.Drawing.Point(76, 47)
   $f.Controls.Add($s)
 
   # Event handlers run after this function returns, when its locals are gone.
@@ -190,27 +285,31 @@ function New-LumioForm([string]$title, [string]$subtitle, [int]$w, [int]$h) {
 }
 
 function New-LumioButton([string]$text, [bool]$primary, [int]$x, [int]$y) {
-  $b = New-Object System.Windows.Forms.Button
+  $b = New-Object LrGlass.GlassButton
   $b.Text = $text
-  $b.FlatStyle = 'Flat'
   $b.Size = New-Object System.Drawing.Size(96, 32)
   $b.Location = New-Object System.Drawing.Point($x, $y)
   $b.Font = LrFont 9.5 1
+  $b.Primary = $primary
   if ($primary) {
-    $b.BackColor = $script:LrSky
-    $b.ForeColor = $script:LrBtnInk
-    $b.FlatAppearance.BorderSize = 0
-    $b.FlatAppearance.MouseOverBackColor = $script:LrMintH
-    $b.FlatAppearance.MouseDownBackColor = $script:LrMintD
+    $b.FillTop = [System.Drawing.Color]::FromArgb(146,224,186)
+    $b.FillBottom = [System.Drawing.Color]::FromArgb(96,196,148)
+    $b.HoverTop = [System.Drawing.Color]::FromArgb(170,234,203)
+    $b.HoverBottom = [System.Drawing.Color]::FromArgb(114,208,162)
+    $b.PressTop = [System.Drawing.Color]::FromArgb(88,176,132)
+    $b.PressBottom = [System.Drawing.Color]::FromArgb(74,156,112)
+    $b.BorderColor = [System.Drawing.Color]::FromArgb(88,164,124)
+    $b.TextColor = $script:LrBtnInk
   } else {
-    $b.BackColor = $script:LrGhost
-    $b.ForeColor = $script:LrInk
-    $b.FlatAppearance.BorderSize = 1
-    $b.FlatAppearance.BorderColor = $script:LrGhostLn
-    $b.FlatAppearance.MouseOverBackColor = $script:LrGhostH
-    $b.FlatAppearance.MouseDownBackColor = $script:LrNavy2
+    $b.FillTop = [System.Drawing.Color]::FromArgb(35,82,62)
+    $b.FillBottom = [System.Drawing.Color]::FromArgb(23,60,46)
+    $b.HoverTop = [System.Drawing.Color]::FromArgb(45,100,76)
+    $b.HoverBottom = [System.Drawing.Color]::FromArgb(30,74,56)
+    $b.PressTop = [System.Drawing.Color]::FromArgb(20,52,40)
+    $b.PressBottom = [System.Drawing.Color]::FromArgb(15,42,33)
+    $b.BorderColor = $script:LrGhostLn
+    $b.TextColor = $script:LrInk
   }
-  Set-LrRounded $b 10
   return $b
 }
 `
@@ -225,9 +324,10 @@ $m = New-Object System.Windows.Forms.Label
 $m.Location = New-Object System.Drawing.Point(20, 78)
 $m.Size = New-Object System.Drawing.Size(500, ($h - 140))
 $m.ForeColor = $script:LrInk
+$m.BackColor = [System.Drawing.Color]::Transparent
 $m.Text = $env:LR_TEXT
 $f.Controls.Add($m)
-$ok = New-LumioButton 'OK' $true (($f.ClientSize.Width - 96) / 2) ($h - 52)
+$ok = New-LumioButton 'OK' $true ($f.ClientSize.Width - 116) ($h - 52)
 $ok.DialogResult = [System.Windows.Forms.DialogResult]::OK
 $f.AcceptButton = $ok
 $f.Controls.Add($ok)
@@ -244,12 +344,14 @@ $h = New-Object System.Windows.Forms.Label
 $h.Location = New-Object System.Drawing.Point(20, 82)
 $h.Size = New-Object System.Drawing.Size(520, 168)
 $h.ForeColor = $script:LrMute
+$h.BackColor = [System.Drawing.Color]::Transparent
 $h.Text = "Create your own free Telegram bot first (1 minute):" + [Environment]::NewLine + [Environment]::NewLine + "1. In Telegram, open @BotFather and send /newbot" + [Environment]::NewLine + "2. Choose a name, then a username that ends with bot" + [Environment]::NewLine + "3. BotFather sends a token like 123456789:AAE... Copy it" + [Environment]::NewLine + [Environment]::NewLine + "Then paste the token below and click OK."
 $f.Controls.Add($h)
 $e = New-Object System.Windows.Forms.Label
 $e.Location = New-Object System.Drawing.Point(20, 252)
 $e.Size = New-Object System.Drawing.Size(520, 22)
 $e.ForeColor = $script:LrRed
+$e.BackColor = [System.Drawing.Color]::Transparent
 $e.Text = $env:LR_ARG
 $f.Controls.Add($e)
 $t = New-Object System.Windows.Forms.TextBox
@@ -299,6 +401,7 @@ try {
   $cap = New-Object System.Windows.Forms.Label
   $cap.Text = 'Type this code in your bot in Telegram:'
   $cap.ForeColor = $script:LrMute
+  $cap.BackColor = [System.Drawing.Color]::Transparent
   $cap.AutoSize = $true
   $cap.Location = New-Object System.Drawing.Point(20, 86)
   $f.Controls.Add($cap)
@@ -306,16 +409,18 @@ try {
   $code.Text = (Get-Content $codeFile -Raw).Trim()
   $code.Font = New-Object System.Drawing.Font('Consolas', 36, [System.Drawing.FontStyle]::Bold)
   $code.ForeColor = $script:LrSky
+  $code.BackColor = [System.Drawing.Color]::Transparent
   $code.AutoSize = $true
   $code.Location = New-Object System.Drawing.Point(20, 116)
   $f.Controls.Add($code)
   $note = New-Object System.Windows.Forms.Label
   $note.Text = "The code works for 10 minutes." + [Environment]::NewLine + "If you did not ask for it, just ignore it."
   $note.ForeColor = $script:LrMute
+  $note.BackColor = [System.Drawing.Color]::Transparent
   $note.Size = New-Object System.Drawing.Size(440, 44)
   $note.Location = New-Object System.Drawing.Point(20, 196)
   $f.Controls.Add($note)
-  $ok = New-LumioButton 'OK' $true 192 256
+  $ok = New-LumioButton 'OK' $true 364 268
   $ok.DialogResult = [System.Windows.Forms.DialogResult]::OK
   $f.AcceptButton = $ok
   $f.Controls.Add($ok)
@@ -344,21 +449,22 @@ try {
 // yet. It returns "install", "once" or "quit".
 func welcomeChoice() string {
 	out, err := psRun(30*time.Minute, uiPreamble+`
-$f = New-LumioForm 'Lumio Windows Remote' 'Control this laptop from Telegram' 560 330
+$f = New-LumioForm 'Lumio Windows Remote' 'Control this laptop from Telegram' 560 300
 $h = New-Object System.Windows.Forms.Label
 $h.Location = New-Object System.Drawing.Point(20, 84)
 $h.Size = New-Object System.Drawing.Size(520, 110)
 $h.ForeColor = $script:LrMute
+$h.BackColor = [System.Drawing.Color]::Transparent
 $h.Text = "Welcome. LumiRemote runs quietly in the background and answers only your Telegram account: safe shutdown, restart, sleep, lock, screenshot, volume and more." + [Environment]::NewLine + [Environment]::NewLine + "Set it up once (about 3 minutes) and it starts with Windows. No server, no open port, no account except your own free Telegram bot."
 $f.Controls.Add($h)
-$ok = New-LumioButton 'Set up' $true 130 236
+$ok = New-LumioButton 'Set up' $true 232 248
 $ok.DialogResult = [System.Windows.Forms.DialogResult]::OK
 $f.AcceptButton = $ok
 $f.Controls.Add($ok)
-$once = New-LumioButton 'Run once' $false 236 236
+$once = New-LumioButton 'Run once' $false 338 248
 $once.DialogResult = [System.Windows.Forms.DialogResult]::No
 $f.Controls.Add($once)
-$c = New-LumioButton 'Quit' $false 342 236
+$c = New-LumioButton 'Quit' $false 444 248
 $c.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
 $f.CancelButton = $c
 $f.Controls.Add($c)
@@ -382,10 +488,11 @@ func settingsWindow(cfgPath string) {
 		return
 	}
 	out, err := psRun(30*time.Minute, uiPreamble+`
-$f = New-LumioForm 'Lumio Windows Remote settings' 'Saved in config.ini next to the program' 560 356
+$f = New-LumioForm 'Lumio Windows Remote settings' 'Saved in config.ini next to the program' 560 404
 $l1 = New-Object System.Windows.Forms.Label
 $l1.Text = 'Seconds apps get to close politely during a safe shutdown (5 to 600):'
 $l1.ForeColor = $script:LrMute
+$l1.BackColor = [System.Drawing.Color]::Transparent
 $l1.AutoSize = $true
 $l1.Location = New-Object System.Drawing.Point(20, 86)
 $f.Controls.Add($l1)
@@ -400,12 +507,15 @@ $f.Controls.Add($t1)
 $l2 = New-Object System.Windows.Forms.Label
 $l2.Text = 'Programs LumiRemote must never close (comma separated, without .exe):'
 $l2.ForeColor = $script:LrMute
+$l2.BackColor = [System.Drawing.Color]::Transparent
 $l2.AutoSize = $true
 $l2.Location = New-Object System.Drawing.Point(20, 156)
 $f.Controls.Add($l2)
 $t2 = New-Object System.Windows.Forms.TextBox
 $t2.Location = New-Object System.Drawing.Point(20, 180)
-$t2.Size = New-Object System.Drawing.Size(520, 28)
+$t2.Size = New-Object System.Drawing.Size(520, 64)
+$t2.Multiline = $true
+$t2.ScrollBars = 'Vertical'
 $t2.BackColor = $script:LrNavy2
 $t2.ForeColor = $script:LrInk
 $t2.BorderStyle = 'FixedSingle'
@@ -414,14 +524,15 @@ $f.Controls.Add($t2)
 $hint = New-Object System.Windows.Forms.Label
 $hint.Text = 'Changes apply the next time LumiRemote starts.'
 $hint.ForeColor = $script:LrMute
+$hint.BackColor = [System.Drawing.Color]::Transparent
 $hint.AutoSize = $true
-$hint.Location = New-Object System.Drawing.Point(20, 226)
+$hint.Location = New-Object System.Drawing.Point(20, 258)
 $f.Controls.Add($hint)
-$ok = New-LumioButton 'Save' $true 348 288
+$ok = New-LumioButton 'Save' $true 348 352
 $ok.DialogResult = [System.Windows.Forms.DialogResult]::OK
 $f.AcceptButton = $ok
 $f.Controls.Add($ok)
-$c = New-LumioButton 'Cancel' $false 452 288
+$c = New-LumioButton 'Cancel' $false 452 352
 $c.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
 $f.CancelButton = $c
 $f.Controls.Add($c)
@@ -467,13 +578,14 @@ $h = New-Object System.Windows.Forms.Label
 $h.Location = New-Object System.Drawing.Point(20, 84)
 $h.Size = New-Object System.Drawing.Size(520, 66)
 $h.ForeColor = $script:LrMute
+$h.BackColor = [System.Drawing.Color]::Transparent
 $h.Text = "This stops LumiRemote and removes it from Windows startup." + [Environment]::NewLine + "Your files stay in this folder; you can delete the folder yourself."
 $f.Controls.Add($h)
-$ok = New-LumioButton 'Uninstall' $true 236 200
+$ok = New-LumioButton 'Uninstall' $true 348 216
 $ok.DialogResult = [System.Windows.Forms.DialogResult]::OK
 $f.AcceptButton = $ok
 $f.Controls.Add($ok)
-$c = New-LumioButton 'Cancel' $false 342 200
+$c = New-LumioButton 'Cancel' $false 452 216
 $c.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
 $f.CancelButton = $c
 $f.Controls.Add($c)
