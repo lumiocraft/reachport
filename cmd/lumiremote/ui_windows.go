@@ -449,21 +449,21 @@ try {
 // yet. It returns "install", "once" or "quit".
 func welcomeChoice() string {
 	out, err := psRun(30*time.Minute, uiPreamble+`
-$f = New-LumioForm 'Lumio Windows Remote' 'Control this laptop from Telegram' 560 288
+$f = New-LumioForm 'Lumio Windows Remote' 'Control this laptop from Telegram' 560 312
 $nl = [Environment]::NewLine
-$card = New-LumioCard 16 116 528 100
-$h = New-LumioLabel ("Welcome. LumiRemote runs quietly in the background and answers only your Telegram account: safe shutdown, restart, sleep, lock, screenshot, volume and more." + $nl + $nl + "Set it up once (about 3 minutes) and it starts with Windows. No server, no open port, no account except your own free Telegram bot.") 16 13 496 76 $script:LrMute
+$card = New-LumioCard 16 116 528 122
+$h = New-LumioLabel ("Welcome. LumiRemote runs quietly in the background and answers only your Telegram account: safe shutdown, restart, sleep, lock, screenshot, volume and more." + $nl + $nl + "Set it up once (about 3 minutes) and it starts with Windows. No server, no open port, no account except your own free Telegram bot.") 16 13 496 96 $script:LrMute
 $h.Font = LrFont 9.5
 $card.Controls.Add($h)
 $f.Controls.Add($card)
-$c = New-LumioButton 'Quit' $false 232 236
+$c = New-LumioButton 'Quit' $false 232 260
 $c.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
 $f.CancelButton = $c
 $f.Controls.Add($c)
-$once = New-LumioButton 'Run once' $false 338 236
+$once = New-LumioButton 'Run once' $false 338 260
 $once.DialogResult = [System.Windows.Forms.DialogResult]::No
 $f.Controls.Add($once)
-$ok = New-LumioButton 'Set up' $true 444 236
+$ok = New-LumioButton 'Set up' $true 444 260
 $ok.DialogResult = [System.Windows.Forms.DialogResult]::OK
 $f.AcceptButton = $ok
 $f.Controls.Add($ok)

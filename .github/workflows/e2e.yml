@@ -91,7 +91,7 @@ jobs:
             if (Test-Path $f) { Write-Host "--- $f"; Get-Content -Path $f -Tail 30 }
           }
           Write-Host "== lumiremote.log"
-          foreach ($d in @('C:\LRTest\A', 'C:\LRTest\B')) {
+          foreach ($d in @('C:\LRTest\A', 'C:\LRTest\B', 'C:\LRTest\C')) {
             $l = Join-Path $d 'lumiremote.log'
             if (Test-Path $l) { Write-Host "--- $l"; Get-Content -Path $l -Tail 40 }
             Get-ChildItem -Path $d -Filter '*.txt' -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "--- $($_.FullName)"; Get-Content -Path $_.FullName -Tail 20 }
