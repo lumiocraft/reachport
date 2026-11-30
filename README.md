@@ -14,23 +14,13 @@ Control your Windows laptop from your phone with buttons in a private Telegram c
 
 One small program. No server, no open port, no account except your own free Telegram bot.
 
-<!-- Screenshots: when docs/screenshots/menu.png, shutdown-confirm.png and status.png exist, delete this line and the closing line below.
 <p align="center">
-  <img src="docs/screenshots/menu.png" alt="Control panel" width="30%">
-  <img src="docs/screenshots/shutdown-confirm.png" alt="Shutdown confirmation" width="30%">
-  <img src="docs/screenshots/status.png" alt="Status" width="30%">
-</p>
-Screenshots: end of comment -->
-
-## What you see on Windows
-
-<p align="center">
-  <img src="docs/screenshots/installer-console.png" alt="Install.bat showing each step" width="49%">
-  <img src="docs/screenshots/token-window.png" alt="First run asks for your bot token" width="49%">
+  <img src="docs/screenshots/token-window.png" alt="First run asks for your Telegram bot token" width="49%">
+  <img src="docs/screenshots/installer-console.png" alt="Install.bat sets everything up and shows the live log" width="49%">
 </p>
 <p align="center">
-  <img src="docs/screenshots/pairing-code.png" alt="Pairing code shown on the laptop" width="49%">
-  <img src="docs/screenshots/running-message.png" alt="LumiRemote is running in the background" width="49%">
+  <img src="docs/screenshots/pairing-code.png" alt="The installer tells you in the log if the token is missing" width="49%">
+  <img src="docs/screenshots/running-message.png" alt="LumiRemote is running in the background, connected to your bot" width="49%">
 </p>
 
 These are real screenshots, taken by the end-to-end test on a Windows machine. Nothing here is a mockup.
