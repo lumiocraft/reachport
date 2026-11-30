@@ -2,7 +2,6 @@ package main
 
 import (
 	_ "embed"
-	"encoding/base64"
 	"fmt"
 	"os"
 	"os/exec"
@@ -10,7 +9,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf16"
 )
 
 // This file owns every window LumiRemote shows on the laptop screen. They all
@@ -47,14 +45,16 @@ func pairingDone() {
 // outlives the caller, so message windows never block the bot.
 func psAsync(script string, env ...string) {
 	pre := "$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';try{[Console]::OutputEncoding=[Text.Encoding]::UTF8}catch{};"
-	u := utf16.Encode([]rune(pre + script))
-	b := make([]byte, 0, len(u)*2)
-	for _, c := range u {
-		b = append(b, byte(c), byte(c>>8))
+	// See psScript: the encoded command line overflows the Windows limit.
+	// The script deletes its own file when it is done.
+	cleanup := ";try{Remove-Item -LiteralPath $env:LR_SCRIPT -Force -ErrorAction SilentlyContinue}catch{}"
+	path, err := psScript(pre + script + cleanup)
+	if err != nil {
+		return
 	}
 	c := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
-		"-EncodedCommand", base64.StdEncoding.EncodeToString(b))
-	c.Env = append(os.Environ(), env...)
+		"-File", path)
+	c.Env = append(os.Environ(), append(env, "LR_SCRIPT="+path)...)
 	hide(c)
 	_ = c.Start()
 }

@@ -5,7 +5,6 @@ package main
 import (
 	"bytes"
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,7 +16,6 @@ import (
 	"strings"
 	"syscall"
 	"time"
-	"unicode/utf16"
 	"unsafe"
 )
 
@@ -93,23 +91,45 @@ func newPlatform() Platform {
 	return &winPlatform{self: strings.TrimSuffix(filepath.Base(exe), filepath.Ext(exe))}
 }
 
-// ps runs a PowerShell script (passed encoded, so no quoting problems). Values that come from
-// outside are handed over through environment variables, never pasted into the script.
+// ps runs a PowerShell script. Values that come from outside are handed over
+// through environment variables, never pasted into the script.
 func ps(script string, env ...string) (string, error) {
 	return psRun(60*time.Second, script, env...)
 }
 
+// psScript writes the script to a temporary .ps1 file and returns its path.
+// Long UI scripts do not fit in an -EncodedCommand argument: Windows caps a
+// command line at 32767 characters, and the full UI kit encodes to more than
+// that, so powershell.exe never started and windows silently never appeared.
+func psScript(script string) (string, error) {
+	f, err := os.CreateTemp("", "lumiremote-*.ps1")
+	if err != nil {
+		return "", err
+	}
+	// UTF-8 with BOM so PowerShell 5.1 reads non-ASCII characters correctly.
+	if _, err := f.WriteString("\ufeff" + script); err != nil {
+		f.Close()
+		os.Remove(f.Name())
+		return "", err
+	}
+	if err := f.Close(); err != nil {
+		os.Remove(f.Name())
+		return "", err
+	}
+	return f.Name(), nil
+}
+
 func psRun(timeout time.Duration, script string, env ...string) (string, error) {
 	pre := "$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';try{[Console]::OutputEncoding=[Text.Encoding]::UTF8}catch{};"
-	u := utf16.Encode([]rune(pre + script))
-	b := make([]byte, 0, len(u)*2)
-	for _, c := range u {
-		b = append(b, byte(c), byte(c>>8))
+	path, err := psScript(pre + script)
+	if err != nil {
+		return "", err
 	}
+	defer os.Remove(path)
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	c := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
-		"-EncodedCommand", base64.StdEncoding.EncodeToString(b))
+		"-File", path)
 	c.Env = append(os.Environ(), env...)
 	hide(c)
 	var out, er bytes.Buffer
