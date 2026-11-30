@@ -59,19 +59,50 @@ func psAsync(script string, env ...string) {
 	_ = c.Start()
 }
 
-// uiPreamble is the shared brand kit every dialog starts with.
+// uiPreamble is the shared brand kit every dialog starts with: deep-green
+// glass surfaces, mint accent, rounded corners (DWM on Windows 11, a rounded
+// region elsewhere), a dark title bar and the Lumio logo.
 const uiPreamble = `
 Add-Type -AssemblyName System.Windows.Forms,System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
-$script:LrNavy  = [System.Drawing.Color]::FromArgb(15,23,42)
-$script:LrNavy2 = [System.Drawing.Color]::FromArgb(30,27,75)
-$script:LrSky   = [System.Drawing.Color]::FromArgb(56,189,248)
-$script:LrViol  = [System.Drawing.Color]::FromArgb(139,92,246)
-$script:LrInk   = [System.Drawing.Color]::FromArgb(248,250,252)
-$script:LrMute  = [System.Drawing.Color]::FromArgb(203,213,225)
+$script:LrNavy  = [System.Drawing.Color]::FromArgb(11,36,27)
+$script:LrNavy2 = [System.Drawing.Color]::FromArgb(20,56,42)
+$script:LrSky   = [System.Drawing.Color]::FromArgb(127,212,168)
+$script:LrViol  = [System.Drawing.Color]::FromArgb(52,211,153)
+$script:LrInk   = [System.Drawing.Color]::FromArgb(240,247,243)
+$script:LrMute  = [System.Drawing.Color]::FromArgb(176,205,193)
 $script:LrRed   = [System.Drawing.Color]::FromArgb(248,113,113)
+$script:LrGhost  = [System.Drawing.Color]::FromArgb(24,62,47)
+$script:LrGhostH = [System.Drawing.Color]::FromArgb(33,80,60)
+$script:LrGhostLn= [System.Drawing.Color]::FromArgb(70,104,86)
+$script:LrMintH = [System.Drawing.Color]::FromArgb(152,224,188)
+$script:LrMintD = [System.Drawing.Color]::FromArgb(100,184,142)
+$script:LrBtnInk= [System.Drawing.Color]::FromArgb(6,32,22)
 if (-not ('LrWin' -as [type])) {
-  Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public class LrWin { [DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int c); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr h); }'
+  Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public class LrWin { [DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int c); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr h); [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(System.IntPtr h, int attr, ref int val, int size); }'
+}
+
+function LrFont([single]$size, [int]$style = 0) {
+  foreach ($fam in @('Segoe UI Variable Text', 'Segoe UI')) {
+    try { return New-Object System.Drawing.Font($fam, $size, [System.Drawing.FontStyle]$style) } catch {}
+  }
+  return New-Object System.Drawing.Font('Microsoft Sans Serif', $size, [System.Drawing.FontStyle]$style)
+}
+
+function Set-LrRounded($ctrl, [int]$radius) {
+  $r = $ctrl.ClientRectangle
+  if ($r.Width -le 0 -or $r.Height -le 0) { return }
+  $d = $radius * 2
+  $gp = New-Object System.Drawing.Drawing2D.GraphicsPath
+  $gp.AddArc($r.X, $r.Y, $d, $d, 180, 90)
+  $gp.AddArc($r.Right - $d, $r.Y, $d, $d, 270, 90)
+  $gp.AddArc($r.Right - $d, $r.Bottom - $d, $d, $d, 0, 90)
+  $gp.AddArc($r.X, $r.Bottom - $d, $d, $d, 90, 90)
+  $gp.CloseFigure()
+  $old = $ctrl.Region
+  $ctrl.Region = New-Object System.Drawing.Region($gp)
+  if ($old) { $old.Dispose() }
+  $gp.Dispose()
 }
 
 function New-LumioForm([string]$title, [string]$subtitle, [int]$w, [int]$h) {
@@ -85,11 +116,30 @@ function New-LumioForm([string]$title, [string]$subtitle, [int]$w, [int]$h) {
   $f.TopMost = $true
   $f.BackColor = $script:LrNavy
   $f.ForeColor = $script:LrInk
-  $f.Font = New-Object System.Drawing.Font('Segoe UI', 10)
+  $f.Font = LrFont 10
+
+  # glass body: soft vertical gradient instead of a flat fill
+  $f.Add_Paint({ param($s, $e)
+    $r = $s.ClientRectangle
+    if ($r.Width -gt 0 -and $r.Height -gt 0) {
+      $br = New-Object System.Drawing.Drawing2D.LinearGradientBrush($r, $script:LrNavy, $script:LrNavy2, [System.Drawing.Drawing2D.LinearGradientMode]::Vertical)
+      $e.Graphics.FillRectangle($br, $r)
+      $br.Dispose()
+    }
+  })
+
+  # rounded corners and a dark title bar from the Desktop Window Manager;
+  # on older Windows the rounded region below does the corners instead
+  [void]$f.Handle
+  try { $on = 1; [void][LrWin]::DwmSetWindowAttribute($f.Handle, 20, [ref]$on, 4) } catch {}
+  $rounded = $false
+  try { $corner = 2; $rounded = ([LrWin]::DwmSetWindowAttribute($f.Handle, 33, [ref]$corner, 4) -eq 0) } catch {}
+  if (-not $rounded) { Set-LrRounded $f 14 }
+  try { $backdrop = 3; [void][LrWin]::DwmSetWindowAttribute($f.Handle, 38, [ref]$backdrop, 4) } catch {}
 
   $bar = New-Object System.Windows.Forms.Panel
   $bar.Dock = 'Top'
-  $bar.Height = 4
+  $bar.Height = 3
   $bar.Add_Paint({ param($s, $e)
     $r = $s.ClientRectangle
     if ($r.Width -gt 0 -and $r.Height -gt 0) {
@@ -111,7 +161,7 @@ function New-LumioForm([string]$title, [string]$subtitle, [int]$w, [int]$h) {
 
   $t = New-Object System.Windows.Forms.Label
   $t.Text = 'Lumio Windows Remote'
-  $t.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 13)
+  $t.Font = LrFont 13.5 1
   $t.ForeColor = $script:LrInk
   $t.AutoSize = $true
   $t.Location = New-Object System.Drawing.Point(74, 18)
@@ -119,7 +169,7 @@ function New-LumioForm([string]$title, [string]$subtitle, [int]$w, [int]$h) {
 
   $s = New-Object System.Windows.Forms.Label
   $s.Text = $subtitle
-  $s.Font = New-Object System.Drawing.Font('Segoe UI', 9)
+  $s.Font = LrFont 9
   $s.ForeColor = $script:LrMute
   $s.AutoSize = $true
   $s.Location = New-Object System.Drawing.Point(74, 46)
@@ -142,23 +192,26 @@ function New-LumioButton([string]$text, [bool]$primary, [int]$x, [int]$y) {
   $b.FlatStyle = 'Flat'
   $b.Size = New-Object System.Drawing.Size(96, 32)
   $b.Location = New-Object System.Drawing.Point($x, $y)
-  $b.Font = New-Object System.Drawing.Font('Segoe UI Semibold', 9.5)
+  $b.Font = LrFont 9.5 1
   if ($primary) {
     $b.BackColor = $script:LrSky
-    $b.ForeColor = $script:LrNavy
+    $b.ForeColor = $script:LrBtnInk
     $b.FlatAppearance.BorderSize = 0
+    $b.FlatAppearance.MouseOverBackColor = $script:LrMintH
+    $b.FlatAppearance.MouseDownBackColor = $script:LrMintD
   } else {
-    $b.BackColor = $script:LrNavy2
+    $b.BackColor = $script:LrGhost
     $b.ForeColor = $script:LrInk
     $b.FlatAppearance.BorderSize = 1
-    $b.FlatAppearance.BorderColor = $script:LrMute
+    $b.FlatAppearance.BorderColor = $script:LrGhostLn
+    $b.FlatAppearance.MouseOverBackColor = $script:LrGhostH
+    $b.FlatAppearance.MouseDownBackColor = $script:LrNavy2
   }
+  Set-LrRounded $b 10
   return $b
 }
 `
 
-// notify shows a branded message window on the laptop screen. It never blocks
-// the caller: the window lives in its own PowerShell process.
 func notify(title, text string) {
 	psAsync(uiPreamble+`
 $lines = ($env:LR_TEXT -split [char]10).Count
