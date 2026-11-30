@@ -207,7 +207,7 @@ function New-LumioForm([string]$title, [string]$subtitle, [int]$w, [int]$h) {
   $f.BackColor = $script:LrNavy
   $f.ForeColor = $script:LrInk
   $f.Font = LrFont 10
-  $f.DoubleBuffered = $true
+  try { $f.GetType().GetProperty('DoubleBuffered', [System.Reflection.BindingFlags]'NonPublic, Instance').SetValue($f, $true, $null) } catch {}
 
   # layered glass material, painted: deep gradient, a specular band on top,
   # a soft light bloom and a vignette at the bottom
