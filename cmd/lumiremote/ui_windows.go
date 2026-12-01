@@ -68,7 +68,6 @@ func psAsync(script string, env ...string) {
 	}
 }
 
-
 // uiErrLog is where UI host errors land so a failing window never fails silent.
 func uiErrLog() string {
 	exe, err := os.Executable()
