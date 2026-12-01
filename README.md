@@ -3,9 +3,9 @@
 <p align="center">
   <a href="../../actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/lumiocraft/lumio-windows-remote/ci.yml?branch=main&label=CI"></a>
   <a href="../../actions/workflows/e2e.yml"><img alt="Windows end-to-end" src="https://img.shields.io/github/actions/workflow/status/lumiocraft/lumio-windows-remote/e2e.yml?branch=main&label=Windows%20end-to-end"></a>
-  <a href="../../releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/lumiocraft/lumio-windows-remote?color=555555"></a>
-  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-2ea44f"></a>
-  <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-555555">
+  <a href="../../releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/lumiocraft/lumio-windows-remote?color=e8a333"></a>
+  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-e8a333"></a>
+  <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-2e7d4f">
 </p>
 
 # Lumio Windows Remote
@@ -13,24 +13,6 @@
 Control your Windows laptop from your phone with buttons in a private Telegram chat: shut down, restart, sleep, lock, screenshot, volume and more. The shutdown is **safe**: it asks your apps to close first and warns you before forcing anything.
 
 One small program. No server, no open port, no account except your own free Telegram bot.
-
-<p align="center">
-  <img src="docs/screenshots/win-welcome.png" alt="First double-click: the welcome window offers Set up, Run once or Quit" width="49%">
-  <img src="docs/screenshots/win-token.png" alt="One-time setup asks for your Telegram bot token" width="49%">
-</p>
-<p align="center">
-  <img src="docs/screenshots/win-pairing.png" alt="Pairing shows a 6-digit code to type into your bot" width="49%">
-  <img src="docs/screenshots/win-settings.png" alt="Settings window edits close timeout and the never-close list" width="49%">
-</p>
-<p align="center">
-  <img src="docs/screenshots/win-uninstall.png" alt="Uninstall window stops LumiRemote and removes it from Windows startup" width="49%">
-  <img src="docs/screenshots/win-running.png" alt="LumiRemote is running in the background, connected to your bot" width="49%">
-</p>
-<p align="center">
-  <img src="docs/screenshots/installer-console.png" alt="Install.bat sets everything up and shows the live log" width="60%">
-</p>
-
-These are real screenshots, taken by the end-to-end test on a Windows machine. Nothing here is a mockup.
 
 ## Install
 
