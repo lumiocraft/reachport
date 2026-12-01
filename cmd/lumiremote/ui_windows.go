@@ -187,10 +187,10 @@ namespace LrGlass {
       BackColor = Color.FromArgb(11, 36, 27);
       CloseBtn = new GlassButton();
       CloseBtn.Primary = false;
-      CloseBtn.FillTop = Color.FromArgb(0, 0, 0, 0); CloseBtn.FillBottom = Color.FromArgb(0, 0, 0, 0);
+      CloseBtn.FillTop = Color.FromArgb(30, 68, 53); CloseBtn.FillBottom = Color.FromArgb(20, 52, 40);
       CloseBtn.HoverTop = Color.FromArgb(196, 68, 60); CloseBtn.HoverBottom = Color.FromArgb(176, 52, 46);
       CloseBtn.PressTop = Color.FromArgb(160, 44, 40); CloseBtn.PressBottom = Color.FromArgb(140, 38, 34);
-      CloseBtn.BorderColor = Color.FromArgb(0, 0, 0, 0);
+      CloseBtn.BorderColor = Color.FromArgb(70, 104, 86);
       CloseBtn.TextColor = Color.FromArgb(200, 214, 206);
       CloseBtn.Text = "X";
       CloseBtn.Font = LrFonts.Mk(9f, FontStyle.Bold);
