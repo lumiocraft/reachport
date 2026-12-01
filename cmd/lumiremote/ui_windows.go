@@ -69,20 +69,6 @@ func psAsync(script string, env ...string) {
 }
 
 
-// uilogf appends diagnostics to lumiremote.log next to the exe (best effort).
-func uilogf(format string, args ...any) {
-	exe, err := os.Executable()
-	if err != nil {
-		return
-	}
-	f, err := os.OpenFile(filepath.Join(filepath.Dir(exe), "lumiremote.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
-	if err != nil {
-		return
-	}
-	defer f.Close()
-	fmt.Fprintf(f, time.Now().Format("2006/01/02 15:04:05 ")+format+"\n", args...)
-}
-
 // uiErrLog is where UI host errors land so a failing window never fails silent.
 func uiErrLog() string {
 	exe, err := os.Executable()
@@ -490,7 +476,6 @@ switch ($f.ShowDialog()) {
 }
 `, "LR_LOGO="+logoPath())
 	choice := strings.TrimSpace(out)
-	uilogf("welcome window: out=%q err=%v", choice, err)
 	if err != nil {
 		return "quit"
 	}
@@ -597,12 +582,10 @@ $f.Controls.Add($ok)
 $f.Add_Shown({ $ok.Select() })
 if ($f.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { 'yes' }
 `, "LR_LOGO="+logoPath())
-	uilogf("uninstall window: out=%q err=%v", strings.TrimSpace(out), err)
 	if err != nil || strings.TrimSpace(out) != "yes" {
 		return
 	}
-	stopOut, stopErr := ps(`Get-Process LumiRemote -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $env:LR_SELF } | Stop-Process -Force`, "LR_SELF="+strconv.Itoa(os.Getpid()))
-	uilogf("uninstall stop: out=%q err=%v", stopOut, stopErr)
+	_, _ = ps(`Get-Process LumiRemote -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $env:LR_SELF } | Stop-Process -Force`, "LR_SELF="+strconv.Itoa(os.Getpid()))
 	if err := removeAutostart(); err != nil {
 		notify("LumiRemote", "Could not remove the startup entry: "+err.Error())
 		return
