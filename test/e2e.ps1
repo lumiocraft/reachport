@@ -59,7 +59,9 @@ function MinimizeOthers([string]$keep) {   # clean backdrop for evidence shots: 
       $sb = New-Object System.Text.StringBuilder 512
       [void][E2e.W32]::GetWindowTextW($h, $sb, 512)
       $t = $sb.ToString()
-      if ($t -and $t -ne 'Program Manager' -and -not $rx.IsMatch($t)) { [void][E2e.W32]::ShowWindow($h, 6) }   # SW_MINIMIZE
+      if ($t -eq 'Program Manager') { return $true }
+      if ($t -and $rx.IsMatch($t)) { return $true }
+      [void][E2e.W32]::ShowWindow($h, 6)   # SW_MINIMIZE (untitled windows too: our own console clears its title)
     }
     return $true
   }
