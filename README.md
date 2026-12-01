@@ -3,9 +3,9 @@
 <p align="center">
   <a href="../../actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/lumiocraft/lumio-windows-remote/ci.yml?branch=main&label=CI"></a>
   <a href="../../actions/workflows/e2e.yml"><img alt="Windows end-to-end" src="https://img.shields.io/github/actions/workflow/status/lumiocraft/lumio-windows-remote/e2e.yml?branch=main&label=Windows%20end-to-end"></a>
-  <a href="../../releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/lumiocraft/lumio-windows-remote"></a>
-  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
-  <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078d4">
+  <a href="../../releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/lumiocraft/lumio-windows-remote?color=555555"></a>
+  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-2ea44f"></a>
+  <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-555555">
 </p>
 
 # Lumio Windows Remote
