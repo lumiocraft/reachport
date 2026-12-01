@@ -51,10 +51,25 @@ function TryAbortShutdown {   # shutdown /a exits with 1116 when nothing is pend
 function Tick {
   if ($script:stepEnd -and (Get-Date) -gt $script:stepEnd) { throw "scenario exceeded its $($script:stepLimit)s limit" }
 }
-function Shot([string]$name, [string]$stable = '') {
+function MinimizeOthers([string]$keep) {   # clean backdrop for evidence shots: hide every window except the app's
+  $shell = [E2e.W32]::GetShellWindow()
+  $rx = New-Object System.Text.RegularExpressions.Regex($keep)
+  $cb = [E2e.W32+EnumWindowsProc]{ param($h, $l)
+    if ($h -ne $shell -and [E2e.W32]::IsWindowVisible($h)) {
+      $sb = New-Object System.Text.StringBuilder 512
+      [void][E2e.W32]::GetWindowTextW($h, $sb, 512)
+      $t = $sb.ToString()
+      if ($t -and $t -ne 'Program Manager' -and -not $rx.IsMatch($t)) { [void][E2e.W32]::ShowWindow($h, 6) }   # SW_MINIMIZE
+    }
+    return $true
+  }
+  [void][E2e.W32]::EnumWindows($cb, [IntPtr]::Zero)
+}
+function Shot([string]$name, [string]$stable = '', [string]$keep = '') {
   $script:shotN++
   $path = Join-Path "$Out\screens" ('{0:00}-{1}.png' -f $script:shotN, $name)
   try {
+    if ($stable -and $keep) { MinimizeOthers $keep; Start-Sleep -Milliseconds 600 }
     $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
     $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
     $g = [System.Drawing.Graphics]::FromImage($bmp)
@@ -196,6 +211,10 @@ public delegate bool EnumWindowsProc(System.IntPtr hWnd, System.IntPtr lParam);
 [DllImport("user32.dll")] public static extern System.IntPtr GetDlgItem(System.IntPtr hDlg, int id);
 [DllImport("user32.dll")] public static extern bool IsWindow(System.IntPtr hWnd);
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr hWnd);
+[DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc cb, System.IntPtr l);
+[DllImport("user32.dll")] public static extern bool IsWindowVisible(System.IntPtr hWnd);
+[DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr hWnd, int c);
+[DllImport("user32.dll")] public static extern System.IntPtr GetShellWindow();
 '@
 
 function WinTextOf([IntPtr]$h) {
@@ -519,7 +538,7 @@ Step '19 first double-click: welcome window, Set up installs and setup opens' {
   Start-Process "$C\LumiRemote.exe" -WorkingDirectory $C
   $w = FindWin 'Lumio Windows Remote' 30
   Assert ($null -ne $w) 'welcome window did not appear on first double-click'
-  Shot 'welcome' 'welcome'
+  Shot 'welcome' 'welcome' 'Lumio|LumiRemote'
   ClickBtn $w 'Set up'
   $t = FindWin 'LumiRemote setup' 40
   Assert ($null -ne $t) 'token window did not follow Set up'
@@ -536,7 +555,7 @@ Step '20 settings window saves close timeout and never_close' {
   Start-Process "$C\LumiRemote.exe" -ArgumentList 'settings' -WorkingDirectory $C
   $w = FindWin 'Lumio Windows Remote settings' 30
   Assert ($null -ne $w) 'settings window did not appear'
-  Shot 'settings' 'settings'
+  Shot 'settings' 'settings' 'Lumio|LumiRemote'
   SetEdit $w '45'
   ClickBtn $w 'Save'
   $saved = FindWin 'LumiRemote' 20
@@ -555,7 +574,7 @@ Step '21 uninstall window stops LumiRemote and removes startup' {
   Start-Process "$C\LumiRemote.exe" -ArgumentList 'uninstall' -WorkingDirectory $C
   $w = FindWin 'Lumio Windows Remote uninstall' 30
   Assert ($null -ne $w) 'uninstall window did not appear'
-  Shot 'uninstall' 'uninstall'
+  Shot 'uninstall' 'uninstall' 'Lumio|LumiRemote'
   ClickBtn $w 'Uninstall'
   $end = (Get-Date).AddSeconds(15)
   while ((IsRunning) -and (Get-Date) -lt $end) { Tick; Start-Sleep -Milliseconds 500 }
@@ -616,7 +635,7 @@ Step '13 owner never pressed Start in the bot: told on screen, announce arrives 
   Start-Process "$A\LumiRemote.exe" -WorkingDirectory $A | Out-Null
   $t = DismissUntil 'LumiRemote' 'will not let your bot message you yet' 45
   Assert ($null -ne $t) 'no "press Start in the bot" message'
-  Shot 'press-start-needed' 'press-start'
+  Shot 'press-start-needed' 'press-start' 'Lumio|LumiRemote'
   [void](Invoke-RestMethod "$Api/_mode?forbidden=0" -TimeoutSec 10)
   $n = CallCount
   Say 111 '/start'
@@ -636,7 +655,7 @@ Step '14 first run: token window (bad then good token), pairing code, paired and
   $cons = Start-Process cmd.exe -ArgumentList '/c Install.bat' -WorkingDirectory $B -PassThru
   $w = FindWin 'LumiRemote setup' 30
   Assert ($null -ne $w) 'token window did not appear'
-  Shot 'token-window' 'token-window'
+  Shot 'token-window' 'token-window' 'Lumio|LumiRemote'
   SetEdit $w 'not-a-token'
   ClickBtn $w 'OK'
   Start-Sleep -Seconds 3
@@ -658,7 +677,7 @@ Step '14 first run: token window (bad then good token), pairing code, paired and
   $p = FindWin 'LumiRemote pairing' 20
   Assert ($null -ne $p) 'pairing code did not appear on the laptop'
   $pt = WinText $p
-  Shot 'pairing-code' 'pairing-code'
+  Shot 'pairing-code' 'pairing-code' 'Lumio|LumiRemote'
   $code = [regex]::Match($pt, '(?<!\d)(\d{6})(?!\d)').Groups[1].Value
   Assert ($code.Length -eq 6) "no code in: $pt"
   $sent = CallJson (WaitCall 'type the 6-digit code' 15 $n 'sendMessage')
@@ -716,7 +735,7 @@ Step '09 safe shutdown: polite close, force the stubborn app, real shutdown queu
   Assert ($Stubborn -ne '' -and (Test-Path $Stubborn)) 'the stubborn test program was not given to the script'
   $st = Start-Process $Stubborn -PassThru
   Start-Sleep -Seconds 4
-  Shot 'before-shutdown-two-apps' 'shutdown-confirm'
+  Shot 'before-shutdown-two-apps' 'shutdown-confirm' 'Lumio|LumiRemote|notepad|stubborn'
   # Safety guard: never run a real shutdown on a machine whose window list holds windows we did
   # not create. On a hosted runner that means the runner's own consoles.
   $n0 = CallCount
