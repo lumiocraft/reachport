@@ -1,3 +1,3 @@
-module github.com/lumiocraft/lumiremote
+module github.com/lumiocraft/reachport
 
 go 1.22
