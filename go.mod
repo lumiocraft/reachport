@@ -1,3 +1,3 @@
-module github.com/lumiocraft/lumio-windows-remote
+module github.com/lumiocraft/reachport
 
 go 1.22

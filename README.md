@@ -1,14 +1,14 @@
 <p align="center"><img src="docs/images/banner.svg" alt="LumiRemote: control your Windows laptop from Telegram" width="100%"></p>
 
 <p align="center">
-  <a href="../../actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/lumiocraft/lumio-windows-remote/ci.yml?branch=main&label=CI"></a>
-  <a href="../../actions/workflows/e2e.yml"><img alt="Windows end-to-end" src="https://img.shields.io/github/actions/workflow/status/lumiocraft/lumio-windows-remote/e2e.yml?branch=main&label=Windows%20end-to-end"></a>
-  <a href="../../releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/lumiocraft/lumio-windows-remote?color=e8a333"></a>
+  <a href="../../actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/lumiocraft/reachport/ci.yml?branch=main&label=CI"></a>
+  <a href="../../actions/workflows/e2e.yml"><img alt="Windows end-to-end" src="https://img.shields.io/github/actions/workflow/status/lumiocraft/reachport/e2e.yml?branch=main&label=Windows%20end-to-end"></a>
+  <a href="../../releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/lumiocraft/reachport?color=e8a333"></a>
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-e8a333"></a>
   <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-2e7d4f">
 </p>
 
-# Lumio Windows Remote
+# Reachport (formerly Lumio Windows Remote)
 
 Control your Windows laptop from your phone with buttons in a private Telegram chat: shut down, restart, sleep, lock, screenshot, volume and more. The shutdown is **safe**: it asks your apps to close first and warns you before forcing anything.
 
@@ -21,29 +21,67 @@ One small program. No server, no open port, no account except your own free Tele
 3. Paste your bot token when asked. Get one free in Telegram: **@BotFather** > `/newbot` > pick a name and a username ending in `bot` > copy the token.
 4. Open your bot in Telegram, press **Start**, and type the 6-digit code shown on the laptop screen.
 
-### Step by step, with real screenshots
-
-These are screenshots of the real program from the Windows end-to-end run (Windows Server 2025 runner, raw files on the `ci-evidence` branch). They show the laptop side only. The Telegram chat side is not screenshotted yet.
-
-**1. Run Install.bat.** It unblocks the files, turns on start with Windows, starts LumiRemote and shows that it is running.
-
-<p align="center"><img src="docs/images/step-1-install.png" alt="Install.bat console with the LumiRemote is running message" width="80%"></p>
-
-**2. Paste your bot token.** The setup window explains how to get one from @BotFather.
-
-<p align="center"><img src="docs/images/step-2-token.png" alt="Token window with BotFather instructions" width="80%"></p>
-
-**3. Type the pairing code in your bot.** The code appears only on the laptop screen and works for 10 minutes.
-
-<p align="center"><img src="docs/images/step-3-pairing-code.png" alt="Pairing code window" width="80%"></p>
-
-**4. Optional: settings.** Close timeout and the never-close list, saved in config.ini.
-
-<p align="center"><img src="docs/images/step-4-settings.png" alt="Settings window" width="80%"></p>
-
 Done. It now starts with Windows and messages you **"Laptop is on now"** (time, battery, buttons) every time the laptop starts or wakes from sleep. Remove it with **Uninstall.bat**.
 
 Windows may show "protected your PC" because the program is not code-signed: **More info > Run anyway**.
+
+## What it looks like
+
+Every picture below is a real capture from the repo's own Windows end-to-end run (full screens and logs on the [ci-evidence branch](../../tree/ci-evidence)); the Telegram messages are quoted verbatim from the same run.
+
+Setup, step by step:
+
+1. First double-click: the welcome window offers a one-time **Set up** (about 3 minutes) or a single **Run once**.
+
+   <img src="docs/images/steps/step-1-welcome.png" alt="Welcome window with Quit, Run once and Set up buttons" width="576">
+
+2. **Install.bat** shows each of its four steps and ends with the program running.
+
+   <img src="docs/images/steps/step-2-installer.png" alt="Install.bat console showing steps 1 to 4 done" width="1004">
+
+3. Paste the bot token you got from **@BotFather**.
+
+   <img src="docs/images/steps/step-3-token.png" alt="Token window asking for the Telegram bot token" width="580">
+
+4. Type the 6-digit code from the laptop screen into your bot chat in Telegram.
+
+   <img src="docs/images/steps/step-4-pairing.png" alt="Pairing window showing a 6-digit code" width="536">
+
+5. Done: it confirms it is running and tells you to expect "Laptop is on now" in Telegram.
+
+   <img src="docs/images/steps/step-5-running.png" alt="Confirmation that LumiRemote is running in the background" width="556">
+
+In Telegram, from the same run:
+
+> 💻 **Laptop is on now**
+> 🕒 Tue 01 Dec, 11:40
+> ⚡ Windows just started (booted a moment ago)
+>
+> *Tap a button:* the full grid from the Buttons table above.
+
+`/status` answers with the real numbers:
+
+> 💻 runnervmop6rv
+> 🔌 No battery (plugged in)
+> 🧠 CPU 0%
+> 🧮 RAM 18% used (3.1 of 17.2 GB)
+> 💾 C: 28 GB free of 161 GB
+> ⏱ Up 0d 0h 7m
+
+And a safe shutdown asks first, with a way out (this run used a 5-second close timeout; the default is 30):
+
+> **Shut down the laptop?**
+>
+> I will ask every open app to close first (5s). Apps that still refuse (for example waiting on a "Save changes?" box) are force-closed after a short warning, so unsaved work in them can be lost. Press 🛑 Cancel any time before it finishes.
+>
+> *Buttons:* ✅ Yes, shut down safely · ❌ No
+
+Day to day: the settings window saves to `config.ini` for you, and **Uninstall.bat** stops the program and removes it from Windows startup without touching your files.
+
+<img src="docs/images/steps/operation-settings.png" alt="Settings window with close timeout and never-close list" width="576">
+
+<img src="docs/images/steps/operation-uninstall.png" alt="Uninstall window offering Cancel or Uninstall" width="580">
+
 
 Double-clicking `LumiRemote.exe` also works: it shows a message saying it is running (or already running) and asks for what it still needs. After that it only runs quietly in the background.
 
