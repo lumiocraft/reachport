@@ -126,11 +126,11 @@ jobs:
             [Convert]::ToBase64String([IO.File]::ReadAllBytes($f.FullName)) | Set-Content -Path (Join-Path $env:RUNNER_TEMP ($f.BaseName + '.b64')) -Encoding ascii
             Copy-Item -Path (Join-Path $env:RUNNER_TEMP ($f.BaseName + '.b64')) -Destination (Join-Path 'evidence\screens' ($f.BaseName + '.b64')) -Force
           }
-          git config user.name "LumiRemote CI"
-          git config user.email "ci@users.noreply.github.com"
+          git config user.name "Lumiocraft"
+          git config user.email "74823443+lumiocraft@users.noreply.github.com"
           git add docs/screenshots
           if (-not (git status --porcelain)) { Write-Host "screenshots already up to date"; exit 0 }
-          git -c user.name="LumiRemote CI" -c user.email="ci@users.noreply.github.com" commit -q -m "docs: real screenshots from Windows run $env:GITHUB_RUN_ID"
+          git -c user.name="Lumiocraft" -c user.email="74823443+lumiocraft@users.noreply.github.com" commit -q -m "docs: real screenshots from Windows run $env:GITHUB_RUN_ID"
           $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("x-access-token:$env:GITHUB_TOKEN"))
           git -c "http.extraheader=AUTHORIZATION: basic $auth" push "https://github.com/$env:GITHUB_REPOSITORY.git" HEAD:main
           if ($LASTEXITCODE -ne 0) { Write-Host "::warning::could not push the screenshots to main" }
@@ -176,7 +176,7 @@ jobs:
           git init -q
           git checkout -q -b ci-evidence
           git add -A
-          git -c user.name="LumiRemote CI" -c user.email="ci@users.noreply.github.com" commit -q -m "evidence for $env:GITHUB_SHA"
+          git -c user.name="Lumiocraft" -c user.email="74823443+lumiocraft@users.noreply.github.com" commit -q -m "evidence for $env:GITHUB_SHA"
           $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("x-access-token:$env:GITHUB_TOKEN"))
           git -c "http.extraheader=AUTHORIZATION: basic $auth" push --force "https://github.com/$env:GITHUB_REPOSITORY.git" ci-evidence
           if ($LASTEXITCODE -ne 0) { Write-Host "::warning::could not publish to ci-evidence (artifacts are still uploaded)" }
