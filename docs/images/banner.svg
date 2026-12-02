@@ -1,21 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="LumiRemote banner">
-<rect width="1280" height="320" rx="24" fill="#1c1b19"/>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f172a"/><stop offset="1" stop-color="#1e1b4b"/></linearGradient>
+<linearGradient id="ac" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+<radialGradient id="glow" cx="0.2" cy="0.5" r="0.6"><stop offset="0" stop-color="#38bdf8" stop-opacity="0.28"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1280" height="320" rx="24" fill="url(#bg)"/>
+<rect width="1280" height="320" rx="24" fill="url(#glow)"/>
 <g transform="translate(110,60)">
-<path d="M200.0,100.0 L199.9,127.3 L199.6,137.9 L199.1,145.9 L198.4,152.5 L197.4,158.2 L196.3,163.3 L194.9,167.8 L193.4,171.9 L191.6,175.6 L189.6,179.0 L187.3,182.0 L184.8,184.8 L182.0,187.3 L179.0,189.6 L175.6,191.6 L171.9,193.4 L167.8,194.9 L163.3,196.3 L158.2,197.4 L152.5,198.4 L145.9,199.1 L137.9,199.6 L127.3,199.9 L100.0,200.0 L72.7,199.9 L62.1,199.6 L54.1,199.1 L47.5,198.4 L41.8,197.4 L36.7,196.3 L32.2,194.9 L28.1,193.4 L24.4,191.6 L21.0,189.6 L18.0,187.3 L15.2,184.8 L12.7,182.0 L10.4,179.0 L8.4,175.6 L6.6,171.9 L5.1,167.8 L3.7,163.3 L2.6,158.2 L1.6,152.5 L0.9,145.9 L0.4,137.9 L0.1,127.3 L0.0,100.0 L0.1,72.7 L0.4,62.1 L0.9,54.1 L1.6,47.5 L2.6,41.8 L3.7,36.7 L5.1,32.2 L6.6,28.1 L8.4,24.4 L10.4,21.0 L12.7,18.0 L15.2,15.2 L18.0,12.7 L21.0,10.4 L24.4,8.4 L28.1,6.6 L32.2,5.1 L36.7,3.7 L41.8,2.6 L47.5,1.6 L54.1,0.9 L62.1,0.4 L72.7,0.1 L100.0,0.0 L127.3,0.1 L137.9,0.4 L145.9,0.9 L152.5,1.6 L158.2,2.6 L163.3,3.7 L167.8,5.1 L171.9,6.6 L175.6,8.4 L179.0,10.4 L182.0,12.7 L184.8,15.2 L187.3,18.0 L189.6,21.0 L191.6,24.4 L193.4,28.1 L194.9,32.2 L196.3,36.7 L197.4,41.8 L198.4,47.5 L199.1,54.1 L199.6,62.1 L199.9,72.7 Z" fill="#e8a333"/>
-<path d="M41.7 50.8 A62 62 0 0 1 158.3 50.8" stroke="#f6efe1" stroke-width="9" stroke-linecap="round" fill="none" opacity="0.5"/>
-<path d="M58.7 57.0 A44 44 0 0 1 141.3 57.0" stroke="#f6efe1" stroke-width="9" stroke-linecap="round" fill="none" opacity="0.72"/>
-<path d="M75.6 63.1 A26 26 0 0 1 124.4 63.1" stroke="#f6efe1" stroke-width="9" stroke-linecap="round" fill="none" opacity="0.95"/>
-<circle cx="100" cy="72" r="7" fill="#f6efe1"/>
-<rect x="56" y="84" width="88" height="48" rx="6" stroke="#f6efe1" stroke-width="10" fill="none"/>
-<line x1="40" y1="148" x2="160" y2="148" stroke="#f6efe1" stroke-width="11" stroke-linecap="round"/>
+<rect width="200" height="200" rx="46" fill="url(#ac)"/>
+<path d="M100 48 V96" stroke="#fff" stroke-width="16" stroke-linecap="round" fill="none"/>
+<path d="M68 70 A52 52 0 1 0 132 70" stroke="#fff" stroke-width="16" stroke-linecap="round" fill="none"/>
 </g>
-<text x="360" y="150" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="72" font-weight="700" fill="#f7f3ea">LumiRemote</text>
-<text x="364" y="198" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="30" fill="#b6ad9d">Control your Windows laptop from Telegram.</text>
-<text x="364" y="238" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="30" fill="#b6ad9d">Safe shutdown included.</text>
-<g font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="20" fill="#d9cfbb">
-<rect x="364" y="262" width="130" height="36" rx="18" fill="#2a2724"/><text x="429" y="286" text-anchor="middle">No server</text>
-<rect x="508" y="262" width="150" height="36" rx="18" fill="#2a2724"/><text x="583" y="286" text-anchor="middle">No open port</text>
-<rect x="672" y="262" width="132" height="36" rx="18" fill="#2a2724"/><text x="738" y="286" text-anchor="middle">Single .exe</text>
-<rect x="818" y="262" width="136" height="36" rx="18" fill="#2a2724"/><text x="886" y="286" text-anchor="middle">MIT licensed</text>
+<text x="360" y="150" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="84" font-weight="700" fill="#f8fafc">LumiRemote</text>
+<text x="364" y="198" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="30" fill="#cbd5e1">Control your Windows laptop from Telegram.</text>
+<text x="364" y="238" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="30" fill="#cbd5e1">Safe shutdown included.</text>
+<g font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="20" fill="#e2e8f0">
+<rect x="364" y="262" width="170" height="36" rx="18" fill="#ffffff" fill-opacity="0.1"/><text x="449" y="286" text-anchor="middle">No server</text>
+<rect x="548" y="262" width="170" height="36" rx="18" fill="#ffffff" fill-opacity="0.1"/><text x="633" y="286" text-anchor="middle">No open port</text>
+<rect x="732" y="262" width="170" height="36" rx="18" fill="#ffffff" fill-opacity="0.1"/><text x="817" y="286" text-anchor="middle">Single .exe</text>
+<rect x="916" y="262" width="170" height="36" rx="18" fill="#ffffff" fill-opacity="0.1"/><text x="1001" y="286" text-anchor="middle">MIT licensed</text>
 </g>
 </svg>

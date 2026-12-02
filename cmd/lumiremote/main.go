@@ -40,10 +40,8 @@ func main() {
 			startDetached(exe)
 			return
 		case "uninstall":
-			uninstallWindow()
-			return
-		case "settings":
-			settingsWindow(cfgPath)
+			_ = removeAutostart()
+			notify("LumiRemote", "LumiRemote will no longer start with Windows.")
 			return
 		case "version", "--version":
 			fmt.Println("LumiRemote", version)
@@ -58,22 +56,6 @@ func main() {
 			notify("LumiRemote", "LumiRemote is already running in the background.\n\nOpen your bot in Telegram and send /menu.\nTo stop it, run Uninstall.bat (or end LumiRemote.exe in Task Manager).")
 		}
 		return
-	}
-
-	if len(os.Args) == 1 && !autostartInstalled(exe) {
-		switch welcomeChoice() {
-		case "install":
-			if err := installAutostart(exe); err != nil {
-				log.Printf("installAutostart failed: %v", err)
-				notify("LumiRemote", "Could not turn on start with Windows: "+err.Error())
-				return
-			}
-			log.Printf("installed startup entry, starting the setup copy")
-			startDetached(exe) // the new copy continues with the setup window
-			return
-		case "quit":
-			return
-		}
 	}
 
 	cfg, ok := loadOrAsk(cfgPath, logger)
@@ -94,9 +76,7 @@ func main() {
 	defer stop()
 
 	bot.popup = func(title, text string) { go notify(title, text) }
-	bot.pairPopup = showPairing
 	bot.onPair = func(id int64) {
-		pairingDone()
 		if err := setKey(cfgPath, "owner_id", fmt.Sprint(id)); err != nil {
 			logger.Printf("could not save owner_id: %v", err)
 			bot.say(ctx, "⚠ Paired, but I could not save it to config.ini: "+err.Error(), nil)

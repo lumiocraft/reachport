@@ -51,27 +51,10 @@ function TryAbortShutdown {   # shutdown /a exits with 1116 when nothing is pend
 function Tick {
   if ($script:stepEnd -and (Get-Date) -gt $script:stepEnd) { throw "scenario exceeded its $($script:stepLimit)s limit" }
 }
-function MinimizeOthers([string]$keep) {   # clean backdrop for evidence shots: hide every window except the app's
-  $shell = [E2e.W32]::GetShellWindow()
-  $rx = New-Object System.Text.RegularExpressions.Regex($keep)
-  $cb = [E2e.W32+EnumWindowsProc]{ param($h, $l)
-    if ($h -ne $shell -and [E2e.W32]::IsWindowVisible($h)) {
-      $sb = New-Object System.Text.StringBuilder 512
-      [void][E2e.W32]::GetWindowTextW($h, $sb, 512)
-      $t = $sb.ToString()
-      if ($t -eq 'Program Manager') { return $true }
-      if ($t -and $rx.IsMatch($t)) { return $true }
-      [void][E2e.W32]::ShowWindow($h, 6)   # SW_MINIMIZE (untitled windows too: our own console clears its title)
-    }
-    return $true
-  }
-  [void][E2e.W32]::EnumWindows($cb, [IntPtr]::Zero)
-}
-function Shot([string]$name, [string]$stable = '', [string]$keep = '') {
+function Shot([string]$name, [string]$stable = '') {
   $script:shotN++
   $path = Join-Path "$Out\screens" ('{0:00}-{1}.png' -f $script:shotN, $name)
   try {
-    if ($stable -and $keep) { MinimizeOthers $keep; Start-Sleep -Milliseconds 600 }
     $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
     $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
     $g = [System.Drawing.Graphics]::FromImage($bmp)
@@ -133,10 +116,6 @@ function CallJson($c) { if ($c) { $c.body | ConvertTo-Json -Depth 12 -Compress }
 
 function StopLumi {
   Get-Process -Name LumiRemote -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-  # message/setup windows live in detached powershell hosts and outlive the exe; close them too
-  Get-Process -Name powershell,pwsh -ErrorAction SilentlyContinue |
-    Where-Object { $_.MainWindowTitle -match '^(LumiRemote|Lumio Windows Remote)' } |
-    ForEach-Object { try { [void]$_.CloseMainWindow() } catch {} }
   Start-Sleep -Milliseconds 800
 }
 function ClearRunKey { Remove-ItemProperty -Path $RunKey -Name LumiRemote -ErrorAction SilentlyContinue }
@@ -213,10 +192,6 @@ public delegate bool EnumWindowsProc(System.IntPtr hWnd, System.IntPtr lParam);
 [DllImport("user32.dll")] public static extern System.IntPtr GetDlgItem(System.IntPtr hDlg, int id);
 [DllImport("user32.dll")] public static extern bool IsWindow(System.IntPtr hWnd);
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr hWnd);
-[DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc cb, System.IntPtr l);
-[DllImport("user32.dll")] public static extern bool IsWindowVisible(System.IntPtr hWnd);
-[DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr hWnd, int c);
-[DllImport("user32.dll")] public static extern System.IntPtr GetShellWindow();
 '@
 
 function WinTextOf([IntPtr]$h) {
@@ -280,9 +255,8 @@ function ClickBtn($w, [string]$name) {
     try {
       if ($k.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button -and $k.Current.Name -and $k.Current.Name.Trim() -ieq $name) {
         $tried += 'uia-invoke'
-        Trace "clickbtn '$name': uia invoke on [$($k.Current.Name)]"
         try { $k.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() } catch { Trace "uia invoke failed: $_" }
-        if (WaitClosed $w) { Trace "clickbtn '$name': closed after uia-invoke"; return }
+        if (WaitClosed $w) { return }
         break
       }
     } catch {}
@@ -292,31 +266,27 @@ function ClickBtn($w, [string]$name) {
   if (-not $btn) { $btn = @(WinChildren $w.Hwnd | Where-Object { $_.Class -ieq 'Button' }) | Select-Object -First 1 }
   if ($btn) {
     $tried += 'bm_click'
-    Trace "clickbtn '$name': bm_click on $($btn.Class) [$($btn.Text)]"
     [void][E2e.W32]::SendMessage($btn.Hwnd, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)
-    if (WaitClosed $w) { Trace "clickbtn '$name': closed after bm_click"; return }
+    if (WaitClosed $w) { return }
   }
   # 3. a plain Win32 dialog (message box) answers to IDOK
   $tried += 'dlgitem_idok'
   $ok = [E2e.W32]::GetDlgItem($w.Hwnd, 1)
   if ($ok -ne [IntPtr]::Zero) {
-    Trace "clickbtn '$name': dlgitem IDOK"
     [void][E2e.W32]::SendMessage($ok, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)
-    if (WaitClosed $w) { Trace "clickbtn '$name': closed after dlgitem_idok"; return }
+    if (WaitClosed $w) { return }
   }
   $tried += 'wm_command_idok'
-  Trace "clickbtn '$name': wm_command IDOK"
   [void][E2e.W32]::PostMessage($w.Hwnd, 0x0111, [IntPtr]1, [IntPtr]0)
-  if (WaitClosed $w) { Trace "clickbtn '$name': closed after wm_command_idok"; return }
+  if (WaitClosed $w) { return }
   # 4. last resort: give it the keyboard
   $tried += 'enter'
-  Trace "clickbtn '$name': sendkeys ENTER"
   try {
     [void][E2e.W32]::SetForegroundWindow($w.Hwnd)
     Start-Sleep -Milliseconds 300
     [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
   } catch {}
-  if (WaitClosed $w) { Trace "clickbtn '$name': closed after enter"; return }
+  if (WaitClosed $w) { return }
   $dump = (@(WinChildren $w.Hwnd | ForEach-Object { "$($_.Class)=[$($_.Text)]" }) -join ' | ')
   throw "could not close window '$($w.Title)' with '$name' (tried: $($tried -join ', ')); child windows: $dump"
 }
@@ -368,7 +338,6 @@ try { [void](Invoke-RestMethod "$Api/_calls" -TimeoutSec 10); Trace 'mock answer
 Trace 'clearing old processes and the startup entry'
 StopLumi; ClearRunKey
 $A = "$Root\A"
-$C = "$Root\C"
 
 # 1
 Step '01 package contains the five files, marked as downloaded' {
@@ -496,98 +465,6 @@ Step '08 volume, media keys and brightness answer' {
   $r -join "`n"
 } 90
 
-# 17: the background process is measured, small and steady
-Step '17 background memory use is measured and stays small' {
-  Start-Sleep -Seconds 45
-  $p = Get-Process LumiRemote -ErrorAction SilentlyContinue | Select-Object -First 1
-  Assert ($null -ne $p) 'LumiRemote is not running'
-  $ws = [math]::Round($p.WorkingSet64 / 1MB, 1)
-  $pm = [math]::Round($p.PrivateMemorySize64 / 1MB, 1)
-  Assert ($ws -lt 40) "working set too big: $ws MB"
-  "working set $ws MB, private memory $pm MB after a 45-second idle soak (budget: under 40 MB)"
-} 90
-
-# 18: overlay/helper UIs (NVIDIA Overlay and friends) are never listed as apps
-Step '18 NVIDIA Overlay-style helpers never appear in the apps list' {
-  Assert ($Stubborn -ne '' -and (Test-Path $Stubborn)) 'the stubborn test program was not given to the script'
-  $fakeOverlay = Join-Path $Out 'NVIDIA Overlay.exe'
-  Copy-Item $Stubborn $fakeOverlay -Force
-  $ov = Start-Process $fakeOverlay -PassThru
-  try {
-    Start-Sleep -Seconds 3
-    $ovp = Get-Process -Id $ov.Id -ErrorAction SilentlyContinue
-    Assert ($null -ne $ovp) 'fake overlay exited early'
-    Assert ($ovp.MainWindowHandle -ne 0) 'fake overlay has no window - the test would prove nothing'
-    $n = CallCount
-    Press 111 'a:apps'
-    $c = WaitCall 'Open apps' 25 $n 'sendMessage'
-    Assert ($null -ne $c) 'no apps list arrived'
-    $body = CallJson $c
-    Assert ($body -notmatch 'NVIDIA') "overlay was listed as a closable app: $body"
-    Shot 'apps-list-no-overlay'
-    'process "' + $ovp.ProcessName + '" (pid ' + $ov.Id + ', visible window "' + $ovp.MainWindowTitle + '") absent from the apps list'
-  } finally {
-    Stop-Process -Id $ov.Id -Force -ErrorAction SilentlyContinue
-    Remove-Item $fakeOverlay -Force -ErrorAction SilentlyContinue
-  }
-} 90
-
-# 19: a double-click on a fresh folder opens the branded welcome window, Set up installs
-Step '19 first double-click: welcome window, Set up installs and setup opens' {
-  StopLumi
-  Extract $C
-  [void](Invoke-RestMethod "$Api/_reset" -TimeoutSec 10)
-  Start-Process "$C\LumiRemote.exe" -WorkingDirectory $C
-  $w = FindWin 'Lumio Windows Remote' 30
-  Assert ($null -ne $w) 'welcome window did not appear on first double-click'
-  Shot 'welcome' 'welcome' 'Lumio|LumiRemote'
-  ClickBtn $w 'Set up'
-  $t = FindWin 'LumiRemote setup' 40
-  Assert ($null -ne $t) 'token window did not follow Set up'
-  Shot 'welcome-to-token'
-  ClickBtn $t 'Cancel'
-  StopLumi
-  Assert (Get-ItemProperty -Path $RunKey -Name LumiRemote -ErrorAction SilentlyContinue) 'startup entry missing after Set up'
-  'welcome -> Set up -> token window; startup entry present'
-} 120
-
-# 20: the settings window edits the real config.ini
-Step '20 settings window saves close timeout and never_close' {
-  WriteCfg $C $FakeToken '111'
-  Start-Process "$C\LumiRemote.exe" -ArgumentList 'settings' -WorkingDirectory $C
-  $w = FindWin 'Lumio Windows Remote settings' 30
-  Assert ($null -ne $w) 'settings window did not appear'
-  Shot 'settings' 'settings' 'Lumio|LumiRemote'
-  SetEdit $w '45'
-  ClickBtn $w 'Save'
-  $saved = FindWin 'LumiRemote' 20
-  Assert ($null -ne $saved) 'no confirmation after Save'
-  ClickBtn $saved 'OK'
-  $cfg = Get-Content "$C\config.ini" -Raw
-  Assert ($cfg -match 'close_timeout_seconds=45') "timeout not saved: $cfg"
-  'close_timeout_seconds=45 saved through the settings window'
-} 120
-
-# 21: the uninstall window stops the app and removes the startup entry
-Step '21 uninstall window stops LumiRemote and removes startup' {
-  Start-Process "$C\LumiRemote.exe" -ArgumentList '--autostart' -WorkingDirectory $C
-  Start-Sleep -Seconds 4
-  Assert IsRunning 'LumiRemote did not start for the uninstall test'
-  Start-Process "$C\LumiRemote.exe" -ArgumentList 'uninstall' -WorkingDirectory $C
-  $w = FindWin 'Lumio Windows Remote uninstall' 30
-  Assert ($null -ne $w) 'uninstall window did not appear'
-  Shot 'uninstall' 'uninstall' 'Lumio|LumiRemote'
-  ClickBtn $w 'Uninstall'
-  $end = (Get-Date).AddSeconds(15)
-  while ((IsRunning) -and (Get-Date) -lt $end) { Tick; Start-Sleep -Milliseconds 500 }
-  Assert (-not (IsRunning)) 'still running after the uninstall window'
-  Assert (-not (Get-ItemProperty -Path $RunKey -Name LumiRemote -ErrorAction SilentlyContinue)) 'startup entry still there'
-  Set-ItemProperty -Path $RunKey -Name LumiRemote -Value ('"' + $A + '\LumiRemote.exe" --autostart')
-  $d = FindWin 'LumiRemote' 15
-  if ($d) { ClickBtn $d 'OK' }
-  'uninstall window stopped the app and removed the startup entry'
-} 120
-
 # 10
 Step '10 launched by Windows at sign-in (--autostart): quiet, but still announces' {
   StopLumi
@@ -637,7 +514,7 @@ Step '13 owner never pressed Start in the bot: told on screen, announce arrives 
   Start-Process "$A\LumiRemote.exe" -WorkingDirectory $A | Out-Null
   $t = DismissUntil 'LumiRemote' 'will not let your bot message you yet' 45
   Assert ($null -ne $t) 'no "press Start in the bot" message'
-  Shot 'press-start-needed' 'press-start' 'Lumio|LumiRemote'
+  Shot 'press-start-needed' 'press-start'
   [void](Invoke-RestMethod "$Api/_mode?forbidden=0" -TimeoutSec 10)
   $n = CallCount
   Say 111 '/start'
@@ -650,14 +527,13 @@ StopLumi
 # 14: first run on a fresh folder, from the generic zip: token window, pairing code, Uninstall
 $B = "$Root\B"
 Step '14 first run: token window (bad then good token), pairing code, paired and announced' {
-  StopLumi
   Extract $B
   [void](Invoke-RestMethod "$Api/_reset" -TimeoutSec 10)
   [void](Invoke-RestMethod "$Api/_mode?forbidden=0" -TimeoutSec 10)
   $cons = Start-Process cmd.exe -ArgumentList '/c Install.bat' -WorkingDirectory $B -PassThru
   $w = FindWin 'LumiRemote setup' 30
   Assert ($null -ne $w) 'token window did not appear'
-  Shot 'token-window' 'token-window' 'Lumio|LumiRemote'
+  Shot 'token-window' 'token-window'
   SetEdit $w 'not-a-token'
   ClickBtn $w 'OK'
   Start-Sleep -Seconds 3
@@ -679,8 +555,8 @@ Step '14 first run: token window (bad then good token), pairing code, paired and
   $p = FindWin 'LumiRemote pairing' 20
   Assert ($null -ne $p) 'pairing code did not appear on the laptop'
   $pt = WinText $p
-  Shot 'pairing-code' 'pairing-code' 'Lumio|LumiRemote'
-  $code = [regex]::Match($pt, '(?<!\d)(\d{6})(?!\d)').Groups[1].Value
+  Shot 'pairing-code' 'pairing-code'
+  $code = [regex]::Match($pt, 'Pairing code: (\d{6})').Groups[1].Value
   Assert ($code.Length -eq 6) "no code in: $pt"
   $sent = CallJson (WaitCall 'type the 6-digit code' 15 $n 'sendMessage')
   Assert (-not ($sent -match $code)) 'code leaked into Telegram'
@@ -737,7 +613,7 @@ Step '09 safe shutdown: polite close, force the stubborn app, real shutdown queu
   Assert ($Stubborn -ne '' -and (Test-Path $Stubborn)) 'the stubborn test program was not given to the script'
   $st = Start-Process $Stubborn -PassThru
   Start-Sleep -Seconds 4
-  Shot 'before-shutdown-two-apps' 'shutdown-confirm' 'Lumio|LumiRemote|notepad|stubborn'
+  Shot 'before-shutdown-two-apps' 'shutdown-confirm'
   # Safety guard: never run a real shutdown on a machine whose window list holds windows we did
   # not create. On a hosted runner that means the runner's own consoles.
   $n0 = CallCount

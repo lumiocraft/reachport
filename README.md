@@ -1,18 +1,29 @@
 <p align="center"><img src="docs/images/banner.svg" alt="LumiRemote: control your Windows laptop from Telegram" width="100%"></p>
 
 <p align="center">
-  <a href="../../actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/lumiocraft/reachport/ci.yml?branch=main&label=CI"></a>
-  <a href="../../actions/workflows/e2e.yml"><img alt="Windows end-to-end" src="https://img.shields.io/github/actions/workflow/status/lumiocraft/reachport/e2e.yml?branch=main&label=Windows%20end-to-end"></a>
-  <a href="../../releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/lumiocraft/reachport?color=e8a333"></a>
-  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-e8a333"></a>
-  <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-2e7d4f">
+  <a href="../../actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/lumiocraft/lumiremote/ci.yml?branch=main&label=CI"></a>
+  <a href="../../actions/workflows/e2e.yml"><img alt="Windows end-to-end" src="https://img.shields.io/github/actions/workflow/status/lumiocraft/lumiremote/e2e.yml?branch=main&label=Windows%20end-to-end"></a>
+  <a href="../../releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/lumiocraft/lumiremote"></a>
+  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+  <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078d4">
 </p>
 
-# Reachport (formerly Lumio Windows Remote)
+# LumiRemote
 
 Control your Windows laptop from your phone with buttons in a private Telegram chat: shut down, restart, sleep, lock, screenshot, volume and more. The shutdown is **safe**: it asks your apps to close first and warns you before forcing anything.
 
 One small program. No server, no open port, no account except your own free Telegram bot.
+
+<p align="center">
+  <img src="docs/screenshots/token-window.png" alt="First run asks for your Telegram bot token" width="49%">
+  <img src="docs/screenshots/installer-console.png" alt="Install.bat sets everything up and shows the live log" width="49%">
+</p>
+<p align="center">
+  <img src="docs/screenshots/pairing-code.png" alt="The installer tells you in the log if the token is missing" width="49%">
+  <img src="docs/screenshots/running-message.png" alt="LumiRemote is running in the background, connected to your bot" width="49%">
+</p>
+
+These are real screenshots, taken by the end-to-end test on a Windows machine. Nothing here is a mockup.
 
 ## Install
 
@@ -24,64 +35,6 @@ One small program. No server, no open port, no account except your own free Tele
 Done. It now starts with Windows and messages you **"Laptop is on now"** (time, battery, buttons) every time the laptop starts or wakes from sleep. Remove it with **Uninstall.bat**.
 
 Windows may show "protected your PC" because the program is not code-signed: **More info > Run anyway**.
-
-## What it looks like
-
-Every picture below is a real capture from the repo's own Windows end-to-end run (full screens and logs on the [ci-evidence branch](../../tree/ci-evidence)); the Telegram messages are quoted verbatim from the same run.
-
-Setup, step by step:
-
-1. First double-click: the welcome window offers a one-time **Set up** (about 3 minutes) or a single **Run once**.
-
-   <img src="docs/images/steps/step-1-welcome.png" alt="Welcome window with Quit, Run once and Set up buttons" width="576">
-
-2. **Install.bat** shows each of its four steps and ends with the program running.
-
-   <img src="docs/images/steps/step-2-installer.png" alt="Install.bat console showing steps 1 to 4 done" width="1004">
-
-3. Paste the bot token you got from **@BotFather**.
-
-   <img src="docs/images/steps/step-3-token.png" alt="Token window asking for the Telegram bot token" width="580">
-
-4. Type the 6-digit code from the laptop screen into your bot chat in Telegram.
-
-   <img src="docs/images/steps/step-4-pairing.png" alt="Pairing window showing a 6-digit code" width="536">
-
-5. Done: it confirms it is running and tells you to expect "Laptop is on now" in Telegram.
-
-   <img src="docs/images/steps/step-5-running.png" alt="Confirmation that LumiRemote is running in the background" width="556">
-
-In Telegram, from the same run:
-
-> 💻 **Laptop is on now**
-> 🕒 Tue 01 Dec, 11:40
-> ⚡ Windows just started (booted a moment ago)
->
-> *Tap a button:* the full grid from the Buttons table above.
-
-`/status` answers with the real numbers:
-
-> 💻 runnervmop6rv
-> 🔌 No battery (plugged in)
-> 🧠 CPU 0%
-> 🧮 RAM 18% used (3.1 of 17.2 GB)
-> 💾 C: 28 GB free of 161 GB
-> ⏱ Up 0d 0h 7m
-
-And a safe shutdown asks first, with a way out (this run used a 5-second close timeout; the default is 30):
-
-> **Shut down the laptop?**
->
-> I will ask every open app to close first (5s). Apps that still refuse (for example waiting on a "Save changes?" box) are force-closed after a short warning, so unsaved work in them can be lost. Press 🛑 Cancel any time before it finishes.
->
-> *Buttons:* ✅ Yes, shut down safely · ❌ No
-
-Day to day: the settings window saves to `config.ini` for you, and **Uninstall.bat** stops the program and removes it from Windows startup without touching your files.
-
-<img src="docs/images/steps/operation-settings.png" alt="Settings window with close timeout and never-close list" width="576">
-
-<img src="docs/images/steps/operation-uninstall.png" alt="Uninstall window offering Cancel or Uninstall" width="580">
-
 
 Double-clicking `LumiRemote.exe` also works: it shows a message saying it is running (or already running) and asks for what it still needs. After that it only runs quietly in the background.
 
@@ -152,7 +105,7 @@ The Windows-specific code is in `cmd/lumiremote/platform_windows.go`; the rest (
 
 ## Tests
 
-Two layers, both run by GitHub Actions on every push. Last full run: **all 21 Windows scenarios passed**, including a real `shutdown /s` that was then really cancelled, on a Windows Server 2025 runner. The Windows 10/11 desktop is the same code path but has not been run on a Windows 11 machine yet.
+Two layers, both run by GitHub Actions on every push. Last full run: **all 16 Windows scenarios passed**, including a real `shutdown /s` that was then really cancelled, on a Windows Server 2025 runner. The Windows 10/11 desktop is the same code path but has not been run on a Windows 11 machine yet.
 
 - `go test ./...` on Linux: access control, pairing, confirmations, the safe-shutdown sequence, all against a fake Telegram server and a fake computer.
 - `test/e2e.ps1` on a real Windows machine (`.github/workflows/e2e.yml`): unpacks the release zip, runs `Install.bat`, and drives the real windows and the real program while `test/mocktg` plays Telegram. It checks the startup entry, the popups, the token window, pairing, `/status`, the apps list, a real screenshot upload, the media keys, and the full safe-shutdown path including a real `shutdown /s` and a real `shutdown /a` cancel. Screenshots and logs are kept on the `ci-evidence` branch of each run.

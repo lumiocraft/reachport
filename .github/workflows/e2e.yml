@@ -24,7 +24,7 @@ jobs:
         run: |
           $env:CGO_ENABLED = "0"; $env:GOOS = "windows"; $env:GOARCH = "amd64"
           New-Item -ItemType Directory -Force -Path dist/pkg | Out-Null
-          go build -trimpath -ldflags "-s -w -H=windowsgui -X main.version=1.1.0-ci" -o dist/LumiRemote.exe ./cmd/lumiremote
+          go build -trimpath -ldflags "-s -w -H=windowsgui -X main.version=1.0.2-ci" -o dist/LumiRemote.exe ./cmd/lumiremote
           if ($LASTEXITCODE -ne 0) { throw "go build failed" }
           Get-ChildItem -Path dist/LumiRemote.exe, package -File | Copy-Item -Destination dist/pkg -Force
           Compress-Archive -Path (Join-Path dist/pkg '*') -DestinationPath dist/LumiRemote-Windows.zip -Force
@@ -91,7 +91,7 @@ jobs:
             if (Test-Path $f) { Write-Host "--- $f"; Get-Content -Path $f -Tail 30 }
           }
           Write-Host "== lumiremote.log"
-          foreach ($d in @('C:\LRTest\A', 'C:\LRTest\B', 'C:\LRTest\C')) {
+          foreach ($d in @('C:\LRTest\A', 'C:\LRTest\B')) {
             $l = Join-Path $d 'lumiremote.log'
             if (Test-Path $l) { Write-Host "--- $l"; Get-Content -Path $l -Tail 40 }
             Get-ChildItem -Path $d -Filter '*.txt' -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "--- $($_.FullName)"; Get-Content -Path $_.FullName -Tail 20 }
@@ -109,6 +109,31 @@ jobs:
             $bmp.Save((Join-Path $PWD 'evidence\screens\zz-diagnostics.png'), [System.Drawing.Imaging.ImageFormat]::Png)
             Write-Host "screenshot saved"
           } catch { Write-Host "screenshot failed: $_" }
+          exit 0
+
+      - name: Publish the README screenshots (only when every scenario passed)
+        if: steps.e2e.outcome == 'success'
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $shots = Get-ChildItem -Path evidence\screens -Filter 'readme-*.png' -ErrorAction SilentlyContinue
+          if (-not $shots) { Write-Host "::warning::no readme screenshots were produced"; exit 0 }
+          New-Item -ItemType Directory -Force -Path docs\screenshots | Out-Null
+          foreach ($f in $shots) {
+            Copy-Item -Path $f.FullName -Destination (Join-Path 'docs\screenshots' ($f.Name -replace '^readme-', '')) -Force
+            # base64 copies so a reviewer can read them over a text-only channel
+            [Convert]::ToBase64String([IO.File]::ReadAllBytes($f.FullName)) | Set-Content -Path (Join-Path $env:RUNNER_TEMP ($f.BaseName + '.b64')) -Encoding ascii
+            Copy-Item -Path (Join-Path $env:RUNNER_TEMP ($f.BaseName + '.b64')) -Destination (Join-Path 'evidence\screens' ($f.BaseName + '.b64')) -Force
+          }
+          git config user.name "LumiRemote CI"
+          git config user.email "ci@users.noreply.github.com"
+          git add docs/screenshots
+          if (-not (git status --porcelain)) { Write-Host "screenshots already up to date"; exit 0 }
+          git -c user.name="LumiRemote CI" -c user.email="ci@users.noreply.github.com" commit -q -m "docs: real screenshots from Windows run $env:GITHUB_RUN_ID"
+          $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("x-access-token:$env:GITHUB_TOKEN"))
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" push "https://github.com/$env:GITHUB_REPOSITORY.git" HEAD:main
+          if ($LASTEXITCODE -ne 0) { Write-Host "::warning::could not push the screenshots to main" }
           exit 0
 
       - name: Keep the results table in the job summary
@@ -151,7 +176,7 @@ jobs:
           git init -q
           git checkout -q -b ci-evidence
           git add -A
-          git -c user.name="Lumiocraft" -c user.email="74823443+lumiocraft@users.noreply.github.com" commit -q -m "evidence for $env:GITHUB_SHA"
+          git -c user.name="LumiRemote CI" -c user.email="ci@users.noreply.github.com" commit -q -m "evidence for $env:GITHUB_SHA"
           $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("x-access-token:$env:GITHUB_TOKEN"))
           git -c "http.extraheader=AUTHORIZATION: basic $auth" push --force "https://github.com/$env:GITHUB_REPOSITORY.git" ci-evidence
           if ($LASTEXITCODE -ne 0) { Write-Host "::warning::could not publish to ci-evidence (artifacts are still uploaded)" }
