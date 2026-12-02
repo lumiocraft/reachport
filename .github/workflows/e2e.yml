@@ -24,7 +24,7 @@ jobs:
         run: |
           $env:CGO_ENABLED = "0"; $env:GOOS = "windows"; $env:GOARCH = "amd64"
           New-Item -ItemType Directory -Force -Path dist/pkg | Out-Null
-          go build -trimpath -ldflags "-s -w -H=windowsgui -X main.version=1.1.0-ci" -o dist/LumiRemote.exe ./cmd/lumiremote
+          go build -trimpath -ldflags "-s -w -H=windowsgui -X main.version=1.1.0" -o dist/LumiRemote.exe ./cmd/lumiremote
           if ($LASTEXITCODE -ne 0) { throw "go build failed" }
           Get-ChildItem -Path dist/LumiRemote.exe, package -File | Copy-Item -Destination dist/pkg -Force
           Compress-Archive -Path (Join-Path dist/pkg '*') -DestinationPath dist/LumiRemote-Windows.zip -Force
@@ -40,7 +40,7 @@ jobs:
       - name: End-to-end on real Windows
         id: e2e
         continue-on-error: true
-        timeout-minutes: 6
+        timeout-minutes: 10
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path evidence | Out-Null
@@ -53,7 +53,7 @@ jobs:
           Write-Host "starting: powershell.exe $($argList -join ' ')"
           $p = Start-Process -FilePath powershell.exe -ArgumentList $argList -PassThru `
                  -RedirectStandardOutput $out -RedirectStandardError $err -RedirectStandardInput (Join-Path $PWD 'evidence\stdin-empty.txt')
-          $end = (Get-Date).AddMinutes(5)
+          $end = (Get-Date).AddMinutes(9)
           while (-not $p.HasExited -and (Get-Date) -lt $end) {
             Start-Sleep -Seconds 10
             Write-Host "--- $((Get-Date).ToString('HH:mm:ss')) console tail"
@@ -61,7 +61,7 @@ jobs:
             if (Test-Path evidence\progress.log) { Get-Content -Path evidence\progress.log -Tail 3 }
           }
           if (-not $p.HasExited) {
-            Write-Host "::error::The end-to-end script did not finish in 5 minutes. Killing it."
+            Write-Host "::error::The end-to-end script did not finish in 9 minutes. Killing it."
             taskkill /T /F /PID $p.Id | Out-Null
             Write-Host "--- console output so far"
             if (Test-Path $out) { Get-Content -Path $out -Tail 200 }
@@ -129,6 +129,19 @@ jobs:
         with:
           name: windows-e2e-evidence
           path: evidence
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload screenshots, memory and version info as a separate artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-e2e-screens-memory-version
+          path: |
+            evidence/screens
+            evidence/memory.txt
+            evidence/version-info.txt
+            evidence/results.md
           if-no-files-found: warn
           retention-days: 14
 

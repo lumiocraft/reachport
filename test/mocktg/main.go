@@ -200,7 +200,7 @@ func (s *server) api(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, 401, map[string]any{"ok": false, "error_code": 401, "description": "Unauthorized"})
 			return
 		}
-		writeJSON(w, 200, map[string]any{"ok": true, "result": map[string]any{"id": 1, "is_bot": true, "username": "LumiRemote_CI_bot"}})
+		writeJSON(w, 200, map[string]any{"ok": true, "result": map[string]any{"id": 1, "is_bot": true, "username": "LumiRemote_bot"}})
 	case "getUpdates":
 		var req struct {
 			Offset  int `json:"offset"`

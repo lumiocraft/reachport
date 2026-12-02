@@ -13,7 +13,7 @@
           "name": "lumiocraft.LumiRemote",
           "version": "1.1.0.0"
         },
-        "description": "Lumio Windows Remote: control your Windows laptop from Telegram",
+        "description": "LumiRemote: control your Windows laptop from Telegram",
         "execution-level": "asInvoker",
         "dpi-awareness": "per monitor v2"
       }
@@ -28,14 +28,15 @@
         },
         "info": {
           "0409": {
-            "CompanyName": "lumiocraft",
-            "FileDescription": "Lumio Windows Remote",
+            "CompanyName": "Lumiocraft",
+            "FileDescription": "LumiRemote",
             "FileVersion": "1.1.0",
             "InternalName": "LumiRemote",
-            "LegalCopyright": "Copyright (c) 2026 Ahmed Mohamed Gomaa (lumiocraft)",
+            "LegalCopyright": "Copyright (c) 2026 Lumiocraft",
             "OriginalFilename": "LumiRemote.exe",
-            "ProductName": "Lumio Windows Remote",
-            "ProductVersion": "1.1.0"
+            "ProductName": "LumiRemote",
+            "ProductVersion": "1.1.0",
+            "Comments": "Control this laptop from Telegram. https://github.com/lumiocraft"
           }
         }
       }

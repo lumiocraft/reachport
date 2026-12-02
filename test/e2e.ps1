@@ -1,5 +1,5 @@
 # End-to-end test of the real Windows package on a real Windows machine (GitHub windows-latest).
-# It extracts the release zip, runs Install.bat, drives the real windows with UI Automation,
+# It extracts the release zip, runs `LumiRemote.exe install`, drives the real windows with UI Automation,
 # talks to LumiRemote through a mock Telegram server, and saves screenshots and logs as evidence.
 # Every scenario has its own time limit: a stuck scenario is marked FAIL and the run goes on.
 param(
@@ -172,9 +172,9 @@ function LogTail([string]$dir) {
   if (Test-Path $l) { return ((Get-Content $l -Tail 6) -join ' / ') }
   return '(no lumiremote.log)'
 }
-function WriteCfg([string]$dir, [string]$token, [string]$owner, [int]$closeTimeout = 30) {
+function WriteCfg([string]$dir, [string]$token, [string]$owner, [int]$closeTimeout = 30, [string]$never = '') {
   # never_close keeps the harness (and the runner's own consoles) out of the safe-shutdown test
-  $never = 'conhost,cmd,powershell,pwsh,WindowsTerminal,explorer,Runner.Listener,Runner.Worker,Runner.PluginHost'
+  if ($never -eq '') { $never = 'conhost,cmd,powershell,pwsh,WindowsTerminal,explorer,Runner.Listener,Runner.Worker,Runner.PluginHost' }
   $t = "bot_token=$token`r`nowner_id=$owner`r`nclose_timeout_seconds=$closeTimeout`r`nnever_close=$never`r`n"
   Set-Content -Path (Join-Path $dir 'config.ini') -Value $t -Encoding ASCII
 }
@@ -182,23 +182,6 @@ function SaveLog([string]$dir, [string]$tag) {
   $l = Join-Path $dir 'lumiremote.log'
   if (Test-Path $l) { Copy-Item -Path $l -Destination "$Out\logs\lumiremote-$tag.log" -Force }
 }
-# runs a .bat to completion without ever blocking on its console or its children
-function RunBat([string]$dir, [string]$bat, [string]$outName, [int]$timeout = 75) {
-  $p = Start-Process cmd.exe -ArgumentList "/c `"$bat < nul > $outName 2>&1`"" -WorkingDirectory $dir -PassThru -WindowStyle Hidden
-  $file = Join-Path $dir $outName
-  $end = (Get-Date).AddSeconds($timeout)
-  while ((Get-Date) -lt $end) {
-    Tick
-    $t = ReadShared $file
-    if ($t -match 'RUNNING|NOT running|will no longer start|Your files are not deleted') { break }
-    if ($p.HasExited -and $t -ne '') { break }
-    Start-Sleep -Milliseconds 700
-  }
-  Start-Sleep -Milliseconds 800
-  if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
-  return (ReadShared $file)
-}
-
 # ---------- windows: UI Automation first, plain Win32 messages as the fallback ----------
 $UIA = [System.Windows.Automation.AutomationElement]
 Add-Type -Namespace E2e -Name W32 -MemberDefinition @'
@@ -371,9 +354,11 @@ $A = "$Root\A"
 $C = "$Root\C"
 
 # 1
-Step '01 package contains the five files, marked as downloaded' {
+Step '01 package contains the three files, marked as downloaded' {
   Extract $A
-  foreach ($f in 'LumiRemote.exe', 'Install.bat', 'Uninstall.bat', 'config.ini', 'SETUP.txt') { Assert (Test-Path "$A\$f") "missing $f" }
+  foreach ($f in 'LumiRemote.exe', 'config.ini', 'SETUP.txt') { Assert (Test-Path "$A\$f") "missing $f" }
+  Assert (@(Get-ChildItem $A -Filter '*.bat').Count -eq 0) 'the zip still contains a .bat file'
+  Assert (@(Get-ChildItem $A -Filter '*.cmd').Count -eq 0) 'the zip still contains a .cmd file'
   if ($script:zoneMarked -gt 0) {
     $streams = @((Get-Item "$A\LumiRemote.exe" -Stream *).Stream)
     Assert (@($streams | Where-Object { $_ -like 'Zone.Identifier*' }).Count -eq 1) "zone marker not set (streams: $($streams -join ', '))"
@@ -386,12 +371,14 @@ Step '01 package contains the five files, marked as downloaded' {
 } 60
 
 # 2
-Step '02 Install.bat: unblock, autostart entry, start, announce' {
+Step '02 LumiRemote.exe install: unblock, autostart entry, start, announce (no console)' {
   WriteCfg $A $FakeToken '111'
   [void](Invoke-RestMethod "$Api/_reset" -TimeoutSec 10)
-  $o = RunBat $A 'Install.bat' 'install-output.txt' 80
-  Copy-Item -Path "$A\install-output.txt" -Destination "$Out\logs\install-output.txt" -Force -ErrorAction SilentlyContinue
-  Assert ($o -match 'RUNNING') "installer did not report RUNNING:`n$o"
+  Start-Process "$A\LumiRemote.exe" -ArgumentList 'install' -WorkingDirectory $A
+  $pw = FindWin 'LumiRemote setting up' 20
+  Assert ($null -ne $pw) 'the setup progress window did not appear'
+  $end = (Get-Date).AddSeconds(40)
+  while ((Get-Date) -lt $end -and -not (IsRunning -and (FindWin 'LumiRemote' 1))) { Tick; Start-Sleep -Milliseconds 500 }
   if ($script:zoneMarked -gt 0) {
     $streams2 = @((Get-Item "$A\LumiRemote.exe" -Stream *).Stream)
     Assert (@($streams2 | Where-Object { $_ -like 'Zone.Identifier*' }).Count -eq 0) "file still marked as downloaded (unblock failed): $($streams2 -join ', ')"
@@ -405,7 +392,7 @@ Step '02 Install.bat: unblock, autostart entry, start, announce' {
   $txt = WinText $w
   Shot 'running-message' 'running-message'
   Assert ($txt -match 'running in the background') "unexpected message: $txt"
-  Assert ($txt -match 'LumiRemote_CI_bot') "bot name missing: $txt"
+  Assert ($txt -match 'LumiRemote_bot') "bot name missing: $txt"
   ClickBtn $w 'OK'
   $c = WaitCall 'Laptop is on now' 20 0 'sendMessage'
   Assert ($null -ne $c) 'no "Laptop is on now" message'
@@ -416,17 +403,33 @@ Step '02 Install.bat: unblock, autostart entry, start, announce' {
 } 110
 
 # 3
-Step '03 Install.bat in a visible console (screenshot)' {
+Step '03 setup progress window shows the four steps; the exe is a GUI program (no console)' {
   StopLumi
-  $p = Start-Process cmd.exe -ArgumentList '/c Install.bat' -WorkingDirectory $A -PassThru
-  Start-Sleep -Seconds 12
-  Shot 'installer-console' 'installer-console'
+  ClearRunKey
+  # PE header: subsystem 2 = Windows GUI (no console window can ever be created for it)
+  $bytes = [System.IO.File]::ReadAllBytes("$A\LumiRemote.exe")
+  $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+  $sub = [BitConverter]::ToUInt16($bytes, $pe + 24 + 68)
+  Assert ($sub -eq 2) "LumiRemote.exe is not a GUI program (subsystem $sub)"
+  $conBefore = @(Get-Process -Name conhost -ErrorAction SilentlyContinue).Count
+  Start-Process "$A\LumiRemote.exe" -ArgumentList 'install' -WorkingDirectory $A
+  $pw = FindWin 'LumiRemote setting up' 20
+  Assert ($null -ne $pw) 'the setup progress window did not appear'
+  Shot 'setup-progress' 'setup-progress' 'Lumio|LumiRemote'
+  $txt = WinText $pw
+  Start-Sleep -Milliseconds 1200
+  Shot 'setup-progress-later'
+  $kids = if (FindWin 'LumiRemote setting up' 1) { WinText (FindWin 'LumiRemote setting up' 1) } else { '(window already closed)' }
+  Assert ($txt -match 'Unblocking' -and $txt -match 'start with Windows' -and $txt -match 'Starting LumiRemote' -and $txt -match 'Checking') "progress window text: $txt"
   Dismiss 'LumiRemote'
-  Start-Sleep -Milliseconds 500
-  if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
-  if (-not (IsRunning)) { throw "exe not running after installer. log: $(LogTail $A)" }
-  'visible console captured'
-} 60
+  $end = (Get-Date).AddSeconds(30)
+  while (-not (IsRunning) -and (Get-Date) -lt $end) { Tick; Start-Sleep -Milliseconds 500 }
+  Assert (IsRunning) "exe not running after setup. log: $(LogTail $A)"
+  Start-Sleep -Seconds 3
+  Dismiss 'LumiRemote'
+  $conAfter = @(Get-Process -Name conhost -ErrorAction SilentlyContinue).Count
+  "GUI subsystem 2; progress window text: $($txt -replace "`n", ' | '); later: $($kids -replace "`n", ' | '); conhost processes before/after: $conBefore/$conAfter"
+} 90
 
 # 4
 Step '04 /status returns real Windows numbers' {
@@ -504,7 +507,16 @@ Step '17 background memory use is measured and stays small' {
   $ws = [math]::Round($p.WorkingSet64 / 1MB, 1)
   $pm = [math]::Round($p.PrivateMemorySize64 / 1MB, 1)
   Assert ($ws -lt 40) "working set too big: $ws MB"
-  "working set $ws MB, private memory $pm MB after a 45-second idle soak (budget: under 40 MB)"
+  $fv = $p.MainModule.FileVersionInfo
+  $info = "working set $ws MB, private memory $pm MB after a 45-second idle soak (budget: under 40 MB)`nTask Manager name (FileDescription): $($fv.FileDescription); company: $($fv.CompanyName); product: $($fv.ProductName); copyright: $($fv.LegalCopyright); version: $($fv.ProductVersion); pid $($p.Id)"
+  Set-Content -Path "$Out\memory.txt" -Value $info -Encoding UTF8
+  try {   # best effort: a real Task Manager screenshot
+    $tm = Start-Process taskmgr.exe -PassThru -ErrorAction Stop
+    Start-Sleep -Seconds 5
+    Shot 'task-manager'
+    Stop-Process -Id $tm.Id -Force -ErrorAction SilentlyContinue
+  } catch { Trace "task manager screenshot skipped: $_" }
+  $info
 } 90
 
 # 18: overlay/helper UIs (NVIDIA Overlay and friends) are never listed as apps
@@ -532,6 +544,17 @@ Step '18 NVIDIA Overlay-style helpers never appear in the apps list' {
   }
 } 90
 
+# 22: the version resource that Task Manager and Explorer show
+Step '22 exe version info: name, company, copyright' {
+  $v = (Get-Item "$A\LumiRemote.exe").VersionInfo
+  $v | Format-List FileDescription, ProductName, CompanyName, LegalCopyright, FileVersion, ProductVersion, OriginalFilename, InternalName, Comments | Out-String | Set-Content -Path "$Out\version-info.txt" -Encoding UTF8
+  Assert ($v.FileDescription -eq 'LumiRemote') "FileDescription: $($v.FileDescription)"
+  Assert ($v.ProductName -eq 'LumiRemote') "ProductName: $($v.ProductName)"
+  Assert ($v.CompanyName -eq 'Lumiocraft') "CompanyName: $($v.CompanyName)"
+  Assert ($v.LegalCopyright -match 'Copyright \(c\) 2026 Lumiocraft') "LegalCopyright: $($v.LegalCopyright)"
+  "$($v.FileDescription) / $($v.ProductName) / $($v.CompanyName) / $($v.LegalCopyright) / $($v.ProductVersion)"
+} 30
+
 # 19: a double-click on a fresh folder opens the branded welcome window, Set up installs
 Step '19 first double-click: welcome window, Set up installs and setup opens' {
   StopLumi
@@ -541,7 +564,11 @@ Step '19 first double-click: welcome window, Set up installs and setup opens' {
   $w = FindWin 'Lumio Windows Remote' 30
   Assert ($null -ne $w) 'welcome window did not appear on first double-click'
   Shot 'welcome' 'welcome' 'Lumio|LumiRemote'
+  $wt = WinText $w
+  Assert ($wt -match 'Copyright \(c\) 2026 Lumiocraft') "welcome lacks the copyright: $wt"
   ClickBtn $w 'Set up'
+  $pg = FindWin 'LumiRemote setting up' 20
+  if ($pg) { Shot 'welcome-to-progress' }
   $t = FindWin 'LumiRemote setup' 40
   Assert ($null -ne $t) 'token window did not follow Set up'
   Shot 'welcome-to-token'
@@ -553,7 +580,7 @@ Step '19 first double-click: welcome window, Set up installs and setup opens' {
 
 # 20: the settings window edits the real config.ini
 Step '20 settings window saves close timeout and never_close' {
-  WriteCfg $C $FakeToken '111'
+  WriteCfg $C $FakeToken '111' 30 'AnyDesk,TeamViewer'
   Start-Process "$C\LumiRemote.exe" -ArgumentList 'settings' -WorkingDirectory $C
   $w = FindWin 'Lumio Windows Remote settings' 30
   Assert ($null -ne $w) 'settings window did not appear'
@@ -573,7 +600,10 @@ Step '21 uninstall window stops LumiRemote and removes startup' {
   Start-Process "$C\LumiRemote.exe" -ArgumentList '--autostart' -WorkingDirectory $C
   Start-Sleep -Seconds 4
   Assert IsRunning 'LumiRemote did not start for the uninstall test'
-  Start-Process "$C\LumiRemote.exe" -ArgumentList 'uninstall' -WorkingDirectory $C
+  Start-Process "$C\LumiRemote.exe" -WorkingDirectory $C
+  $mw = FindWin 'Lumio Windows Remote' 20
+  Assert ($null -ne $mw) 'menu did not open'
+  ClickBtn $mw 'Uninstall'
   $w = FindWin 'Lumio Windows Remote uninstall' 30
   Assert ($null -ne $w) 'uninstall window did not appear'
   Shot 'uninstall' 'uninstall' 'Lumio|LumiRemote'
@@ -603,16 +633,28 @@ Step '10 launched by Windows at sign-in (--autostart): quiet, but still announce
 } 75
 
 # 11
-Step '11 starting it twice says it is already running' {
+Step '11 double-clicking while it runs opens the menu with About, Settings and Uninstall' {
   Start-Process "$A\LumiRemote.exe" -WorkingDirectory $A | Out-Null
-  $w = FindWin 'LumiRemote' 15
-  Assert ($null -ne $w) 'no message from second instance'
+  $w = FindWin 'Lumio Windows Remote' 15
+  Assert ($null -ne $w) 'no menu window from the second double-click'
   $t = WinText $w
-  Shot 'already-running'
-  Assert ($t -match 'already running') "unexpected: $t"
-  ClickBtn $w 'OK'
-  $t -replace "`n", ' | '
-} 60
+  Shot 'menu' 'menu' 'Lumio|LumiRemote'
+  Assert ($t -match 'LumiRemote is running') "unexpected: $t"
+  ClickBtn $w 'About'
+  $ab = FindWin 'About LumiRemote' 15
+  Assert ($null -ne $ab) 'About window did not open'
+  $at = WinText $ab
+  Shot 'about' 'about' 'Lumio|LumiRemote'
+  Assert ($at -match 'Copyright \(c\) 2026 Lumiocraft') "About lacks the copyright: $at"
+  Assert ($at -match 'github.com/lumiocraft') "About lacks the link: $at"
+  ClickBtn $ab 'OK'
+  Start-Process "$A\LumiRemote.exe" -WorkingDirectory $A | Out-Null
+  $w2 = FindWin 'Lumio Windows Remote' 15
+  Assert ($null -ne $w2) 'menu did not open the second time'
+  ClickBtn $w2 'Close'
+  Assert (IsRunning) 'closing the menu stopped LumiRemote'
+  ($t -replace "`n", ' | ') + "`nAbout: " + ($at -replace "`n", ' | ')
+} 90
 
 # 12
 Step '12 wrong token: clear message instead of silence' {
@@ -654,8 +696,11 @@ Step '14 first run: token window (bad then good token), pairing code, paired and
   Extract $B
   [void](Invoke-RestMethod "$Api/_reset" -TimeoutSec 10)
   [void](Invoke-RestMethod "$Api/_mode?forbidden=0" -TimeoutSec 10)
-  $cons = Start-Process cmd.exe -ArgumentList '/c Install.bat' -WorkingDirectory $B -PassThru
-  $w = FindWin 'LumiRemote setup' 30
+  Start-Process "$B\LumiRemote.exe" -WorkingDirectory $B
+  $wl = FindWin 'Lumio Windows Remote' 30
+  Assert ($null -ne $wl) 'welcome window did not appear'
+  ClickBtn $wl 'Set up'
+  $w = FindWin 'LumiRemote setup' 60
   Assert ($null -ne $w) 'token window did not appear'
   Shot 'token-window' 'token-window' 'Lumio|LumiRemote'
   SetEdit $w 'not-a-token'
@@ -716,13 +761,22 @@ Step '15 after pairing only the paired user is obeyed' {
 } 60
 
 # 16
-Step '16 Uninstall.bat stops it and removes the autostart entry' {
-  $o = RunBat $B 'Uninstall.bat' 'uninstall-output.txt' 60
-  Copy-Item -Path "$B\uninstall-output.txt" -Destination "$Out\logs\uninstall-output.txt" -Force -ErrorAction SilentlyContinue
+Step '16 Uninstall from the app menu stops it and removes the autostart entry' {
+  Start-Process "$B\LumiRemote.exe" -WorkingDirectory $B | Out-Null
+  $m = FindWin 'Lumio Windows Remote' 20
+  Assert ($null -ne $m) 'menu did not open'
+  ClickBtn $m 'Uninstall'
+  $u = FindWin 'Lumio Windows Remote uninstall' 20
+  Assert ($null -ne $u) 'uninstall window did not appear'
+  ClickBtn $u 'Uninstall'
+  $d = FindWin 'LumiRemote' 20
+  $done = if ($d) { WinText $d } else { '' }
+  if ($d) { ClickBtn $d 'OK' }
   Start-Sleep -Seconds 2
   Assert (-not (IsRunning)) 'still running'
   Assert (-not (Get-ItemProperty -Path $RunKey -Name LumiRemote -ErrorAction SilentlyContinue)) 'Run entry still there'
-  $o
+  Assert ($done -match 'no longer start with Windows') "unexpected final message: $done"
+  $done -replace "`n", ' | '
 } 90
 
 # 9

@@ -17,11 +17,11 @@ One small program. No server, no open port, no account except your own free Tele
 ## Install
 
 1. Download **LumiRemote-Windows.zip** from the [latest release](../../releases/latest) and extract it to a folder you will keep. Nothing in it needs editing.
-2. Double-click **Install.bat**. A window shows each step and tells you if LumiRemote is running.
+2. Double-click **LumiRemote.exe** and click **Set up**. A window shows each of the four steps. No console window opens at any point.
 3. Paste your bot token when asked. Get one free in Telegram: **@BotFather** > `/newbot` > pick a name and a username ending in `bot` > copy the token.
 4. Open your bot in Telegram, press **Start**, and type the 6-digit code shown on the laptop screen.
 
-Done. It now starts with Windows and messages you **"Laptop is on now"** (time, battery, buttons) every time the laptop starts or wakes from sleep. Remove it with **Uninstall.bat**.
+Done. It now starts with Windows and messages you **"Laptop is on now"** (time, battery, buttons) every time the laptop starts or wakes from sleep. To remove it, double-click **LumiRemote.exe** again and click **Uninstall**.
 
 Windows may show "protected your PC" because the program is not code-signed: **More info > Run anyway**.
 
@@ -35,9 +35,9 @@ Setup, step by step:
 
    <img src="docs/images/steps/step-1-welcome.png" alt="Welcome window with Quit, Run once and Set up buttons" width="576">
 
-2. **Install.bat** shows each of its four steps and ends with the program running.
+2. A small window shows the four setup steps (unblock the downloaded files, turn on start with Windows, start LumiRemote, check it is running). It is part of the program: no console or `.bat` window opens.
 
-   <img src="docs/images/steps/step-2-installer.png" alt="Install.bat console showing steps 1 to 4 done" width="1004">
+   *Screenshot of this window: not captured yet. It needs a run on a real Windows machine (see below).*
 
 3. Paste the bot token you got from **@BotFather**.
 
@@ -76,7 +76,7 @@ And a safe shutdown asks first, with a way out (this run used a 5-second close t
 >
 > *Buttons:* ✅ Yes, shut down safely · ❌ No
 
-Day to day: the settings window saves to `config.ini` for you, and **Uninstall.bat** stops the program and removes it from Windows startup without touching your files.
+Day to day: the settings window saves to `config.ini` for you, and double-clicking `LumiRemote.exe` while it runs offers **Settings** and **Uninstall**; Uninstall stops the program and removes it from Windows startup without touching your files.
 
 <img src="docs/images/steps/operation-settings.png" alt="Settings window with close timeout and never-close list" width="576">
 
@@ -155,7 +155,7 @@ The Windows-specific code is in `cmd/lumiremote/platform_windows.go`; the rest (
 Two layers, both run by GitHub Actions on every push. Last full run: **all 21 Windows scenarios passed**, including a real `shutdown /s` that was then really cancelled, on a Windows Server 2025 runner. The Windows 10/11 desktop is the same code path but has not been run on a Windows 11 machine yet.
 
 - `go test ./...` on Linux: access control, pairing, confirmations, the safe-shutdown sequence, all against a fake Telegram server and a fake computer.
-- `test/e2e.ps1` on a real Windows machine (`.github/workflows/e2e.yml`): unpacks the release zip, runs `Install.bat`, and drives the real windows and the real program while `test/mocktg` plays Telegram. It checks the startup entry, the popups, the token window, pairing, `/status`, the apps list, a real screenshot upload, the media keys, and the full safe-shutdown path including a real `shutdown /s` and a real `shutdown /a` cancel. Screenshots and logs are kept on the `ci-evidence` branch of each run.
+- `test/e2e.ps1` on a real Windows machine (`.github/workflows/e2e.yml`): unpacks the release zip, runs `LumiRemote.exe install` (the same code as the Set up button), and drives the real windows and the real program while `test/mocktg` plays Telegram. It checks the startup entry, the popups, the token window, pairing, `/status`, the apps list, a real screenshot upload, the media keys, and the full safe-shutdown path including a real `shutdown /s` and a real `shutdown /a` cancel. Screenshots and logs are kept on the `ci-evidence` branch of each run.
 
 ```
 # on Windows, after scripts/build.sh or the release zip exists
@@ -167,4 +167,4 @@ The program reads three optional environment variables (`LUMIREMOTE_DRYRUN`, `LU
 
 ## Credits
 
-Created by **Ahmed Mohamed Gomaa** ([lumiocraft](https://github.com/lumiocraft)). Released under the [MIT License](LICENSE). Copyright (c) 2026 Ahmed Mohamed Gomaa (lumiocraft).
+Copyright (c) 2026 [Lumiocraft](https://github.com/lumiocraft). Released under the [MIT License](LICENSE).

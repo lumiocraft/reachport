@@ -47,8 +47,10 @@ func openInEditor(path string) {
 	_ = c.Start()
 }
 
-func startDetached(exe string) {
-	c := exec.Command(exe)
+func startDetached(exe string) { startDetachedArgs(exe) }
+
+func startDetachedArgs(exe string, args ...string) {
+	c := exec.Command(exe, args...)
 	c.Dir = filepath.Dir(exe)
 	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: 0x00000008 | createNoWindow} // DETACHED_PROCESS
 	_ = c.Start()

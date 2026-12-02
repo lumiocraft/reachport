@@ -52,10 +52,24 @@ func main() {
 	}
 
 	quiet := len(os.Args) > 1 && os.Args[1] == "--autostart" // started by Windows at sign-in: no popups
+	if len(os.Args) > 1 && os.Args[1] == "--after-setup" {
+		// started by the Set up window: wait for it to exit and release the single-instance lock
+		waitSetupExit()
+		logger.Printf("continuing after setup")
+	}
 	if !singleInstance() {
 		logger.Printf("another LumiRemote is already running, exiting")
-		if !quiet {
-			notify("LumiRemote", "LumiRemote is already running in the background.\n\nOpen your bot in Telegram and send /menu.\nTo stop it, run Uninstall.bat (or end LumiRemote.exe in Task Manager).")
+		if len(os.Args) == 1 {
+			switch appMenu() {
+			case "about":
+				aboutWindow()
+			case "settings":
+				settingsWindow(cfgPath)
+			case "uninstall":
+				uninstallWindow()
+			}
+		} else if !quiet {
+			notify("LumiRemote", "LumiRemote is already running in the background.\n\nOpen your bot in Telegram and send /menu.")
 		}
 		return
 	}
@@ -63,13 +77,8 @@ func main() {
 	if len(os.Args) == 1 && !autostartInstalled(exe) {
 		switch welcomeChoice() {
 		case "install":
-			if err := installAutostart(exe); err != nil {
-				log.Printf("installAutostart failed: %v", err)
-				notify("LumiRemote", "Could not turn on start with Windows: "+err.Error())
-				return
-			}
-			log.Printf("installed startup entry, starting the setup copy")
-			startDetached(exe) // the new copy continues with the setup window
+			log.Printf("running setup")
+			runSetup(exe) // the new copy continues with the token window
 			return
 		case "quit":
 			return
@@ -111,7 +120,7 @@ func main() {
 	if name, err := tg.GetMe(ctx); err != nil {
 		logger.Printf("Telegram check failed: %v", err)
 		if strings.Contains(err.Error(), "Unauthorized") {
-			notify("LumiRemote", "Telegram rejected the bot token in config.ini (wrong or revoked).\n\nGet a fresh token from @BotFather, put it after bot_token= in config.ini, and run Install.bat again.")
+			notify("LumiRemote", "Telegram rejected the bot token in config.ini (wrong or revoked).\n\nGet a fresh token from @BotFather, put it after bot_token= in config.ini, and double-click LumiRemote.exe again.")
 			return
 		}
 		status = "Could not reach Telegram yet (is the internet on?). It keeps trying in the background."

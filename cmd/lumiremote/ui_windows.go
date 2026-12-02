@@ -456,6 +456,16 @@ $h = New-LumioLabel ("Welcome. LumiRemote runs quietly in the background and ans
 $h.Font = LrFont 9.5
 $card.Controls.Add($h)
 $f.Controls.Add($card)
+$lk = New-Object System.Windows.Forms.LinkLabel
+$lk.Text = 'Copyright (c) 2026 Lumiocraft' + [Environment]::NewLine + 'github.com/lumiocraft'
+$lk.Location = New-Object System.Drawing.Point(16, 252)
+$lk.Size = New-Object System.Drawing.Size(210, 40)
+$lk.Font = LrFont 8.5
+$lk.LinkColor = $script:LrMute
+$lk.ActiveLinkColor = $script:LrInk
+$lk.LinkArea = New-Object System.Windows.Forms.LinkArea(($lk.Text.IndexOf('github')), 'github.com/lumiocraft'.Length)
+$lk.Add_LinkClicked({ Start-Process 'https://github.com/lumiocraft' })
+$f.Controls.Add($lk)
 $c = New-LumioButton 'Quit' $false 232 260
 $c.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
 $f.CancelButton = $c
@@ -599,4 +609,190 @@ func autostartInstalled(exe string) bool {
 		return false
 	}
 	return strings.Contains(strings.ToLower(out), strings.ToLower(exe))
+}
+
+// setupStep is one line of the Set up progress window.
+type setupStep struct{ state, text string }
+
+func writeSetupStatus(steps []setupStep, finished bool) {
+	_ = os.MkdirAll(pairDir(), 0o755)
+	var sb strings.Builder
+	for _, s := range steps {
+		sb.WriteString(s.state + "|" + s.text + "\n")
+	}
+	if finished {
+		sb.WriteString("END|\n")
+	}
+	_ = os.WriteFile(filepath.Join(pairDir(), "setup-status.txt"), []byte(sb.String()), 0o644)
+}
+
+// runSetup does what Install.bat used to do, inside the program and with no console:
+// unblock the downloaded files, add the Windows startup entry, start a copy that continues
+// with the token window, and check that it is running. A window shows each step. It returns
+// true when the new copy is running and this copy should exit.
+func runSetup(exe string) bool {
+	dir := filepath.Dir(exe)
+	steps := []setupStep{
+		{"todo", "Unblocking the downloaded files"},
+		{"todo", "Turning on start with Windows"},
+		{"todo", "Starting LumiRemote"},
+		{"todo", "Checking that it is running"},
+	}
+	set := func(i int, state, suffix string) {
+		steps[i].state = state
+		if suffix != "" {
+			steps[i].text += " (" + suffix + ")"
+		}
+		writeSetupStatus(steps, false)
+	}
+	writeSetupStatus(steps, false)
+	psAsync(uiPreamble+`
+$status = Join-Path $env:LR_DIR 'setup-status.txt'
+$f = New-LumioForm 'LumiRemote setting up' 'Setting up, one moment' 540 330
+$card = New-LumioCard 16 116 508 150
+$labels = @()
+for ($i = 0; $i -lt 4; $i++) {
+  $l = New-LumioLabel '' 16 (14 + 32 * $i) 476 26 $script:LrMute
+  $card.Controls.Add($l)
+  $labels += $l
+}
+$f.Controls.Add($card)
+$script:LrLabels = $labels
+$script:LrStatus = $status
+$script:LrSetupForm = $f
+$t = New-Object System.Windows.Forms.Timer
+$t.Interval = 300
+$t.Add_Tick({
+  try {
+    $i = 0
+    foreach ($line in (Get-Content -LiteralPath $script:LrStatus)) {
+      $p = $line -split '\|', 2
+      if ($p[0] -eq 'END') { $script:LrSetupForm.Close(); return }
+      $mark = switch ($p[0]) { 'ok' { '[done]  ' } 'fail' { '[failed]  ' } 'run' { '[...]  ' } default { '[ ]  ' } }
+      if ($i -lt 4) { $script:LrLabels[$i].Text = $mark + $p[1] }
+      $i++
+    }
+  } catch {}
+})
+$t.Start()
+[void]$f.ShowDialog()
+`, "LR_DIR="+pairDir(), "LR_LOGO="+logoPath())
+	time.Sleep(700 * time.Millisecond) // let the window appear
+
+	fail := func(msg string) bool {
+		writeSetupStatus(steps, true)
+		notify("LumiRemote setup", msg)
+		return false
+	}
+
+	set(0, "run", "")
+	if _, err := ps(`Get-ChildItem -LiteralPath $env:LR_DIR -File | Unblock-File`, "LR_DIR="+dir); err != nil {
+		set(0, "ok", "skipped, continuing")
+	} else {
+		set(0, "ok", "")
+	}
+	set(1, "run", "")
+	if err := installAutostart(exe); err != nil {
+		set(1, "fail", "")
+		return fail("Could not turn on start with Windows: " + err.Error())
+	}
+	set(1, "ok", "")
+	set(2, "run", "")
+	startDetachedArgs(exe, "--after-setup")
+	set(2, "ok", "")
+	set(3, "run", "")
+	running := false
+	for i := 0; i < 20 && !running; i++ {
+		time.Sleep(500 * time.Millisecond)
+		out, _ := runCmd("tasklist", "/fi", "imagename eq "+filepath.Base(exe), "/nh")
+		running = strings.Count(strings.ToLower(out), strings.ToLower(filepath.Base(exe))) >= 2 // this copy and the new one
+	}
+	if !running {
+		set(3, "fail", "")
+		return fail("LumiRemote did not start.\n\nLikely causes:\n- Windows Security or another antivirus blocked or removed LumiRemote.exe. Open Windows Security, Virus and threat protection, Protection history, choose Restore and Allow on device, then double-click LumiRemote.exe again.\n- A \"Windows protected your PC\" box is waiting: click More info, Run anyway.")
+	}
+	set(3, "ok", "")
+	time.Sleep(1500 * time.Millisecond)
+	writeSetupStatus(steps, true)
+	return true
+}
+
+// waitSetupExit blocks (up to 15 s) until the Set up copy has exited, so this copy can take
+// the single-instance lock. It counts running copies of this program; one means only us.
+func waitSetupExit() {
+	exe, err := os.Executable()
+	if err != nil {
+		return
+	}
+	name := strings.ToLower(filepath.Base(exe))
+	for i := 0; i < 30; i++ {
+		out, _ := runCmd("tasklist", "/fi", "imagename eq "+filepath.Base(exe), "/nh")
+		if strings.Count(strings.ToLower(out), name) <= 1 {
+			return
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+}
+
+// appMenu is shown when LumiRemote.exe is double-clicked while it is already running. It is how
+// Settings and Uninstall are reached without any console or .bat file. It returns "settings",
+// "uninstall", "about" or "".
+func appMenu() string {
+	out, err := psRun(30*time.Minute, uiPreamble+`
+$f = New-LumioForm 'Lumio Windows Remote' 'Already running in the background' 560 252
+$nl = [Environment]::NewLine
+$card = New-LumioCard 16 116 528 66
+$h = New-LumioLabel ("LumiRemote is running. Open your bot in Telegram and send /menu." + $nl + "You can also change its settings or remove it from Windows startup here.") 16 12 496 42 $script:LrMute
+$h.Font = LrFont 9.5
+$card.Controls.Add($h)
+$f.Controls.Add($card)
+$c = New-LumioButton 'Close' $false 126 200
+$c.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+$f.CancelButton = $c
+$f.Controls.Add($c)
+$a = New-LumioButton 'About' $false 232 200
+$a.DialogResult = [System.Windows.Forms.DialogResult]::Retry
+$f.Controls.Add($a)
+$s = New-LumioButton 'Settings' $false 338 200
+$s.DialogResult = [System.Windows.Forms.DialogResult]::Yes
+$f.Controls.Add($s)
+$u = New-LumioButton 'Uninstall' $false 444 200
+$u.DialogResult = [System.Windows.Forms.DialogResult]::No
+$f.Controls.Add($u)
+switch ($f.ShowDialog()) {
+  ([System.Windows.Forms.DialogResult]::Yes) { 'settings' }
+  ([System.Windows.Forms.DialogResult]::No) { 'uninstall' }
+  ([System.Windows.Forms.DialogResult]::Retry) { 'about' }
+  default { '' }
+}
+`, "LR_LOGO="+logoPath())
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(out)
+}
+
+// aboutWindow shows the name, version, copyright and the link to the author.
+func aboutWindow() {
+	psAsync(uiPreamble+`
+$f = New-LumioForm 'About LumiRemote' 'Control this laptop from Telegram' 540 330
+$card = New-LumioCard 16 116 508 110
+$nl = [Environment]::NewLine
+$m = New-LumioLabel ('LumiRemote ' + $env:LR_VER + $nl + 'Copyright (c) 2026 Lumiocraft' + $nl + 'Released under the MIT License.' + $nl + 'No server, no open port: it only talks to your own Telegram bot.') 16 12 476 88 $script:LrInk
+$card.Controls.Add($m)
+$f.Controls.Add($card)
+$lk = New-Object System.Windows.Forms.LinkLabel
+$lk.Text = 'https://github.com/lumiocraft'
+$lk.Location = New-Object System.Drawing.Point(16, 244)
+$lk.Size = New-Object System.Drawing.Size(300, 24)
+$lk.LinkColor = $script:LrMute
+$lk.ActiveLinkColor = $script:LrInk
+$lk.Add_LinkClicked({ Start-Process 'https://github.com/lumiocraft' })
+$f.Controls.Add($lk)
+$ok = New-LumioButton 'OK' $true 424 ($f.ClientSize.Height - 52)
+$ok.DialogResult = [System.Windows.Forms.DialogResult]::OK
+$f.AcceptButton = $ok
+$f.Controls.Add($ok)
+[void]$f.ShowDialog()
+`, "LR_VER="+version, "LR_LOGO="+logoPath())
 }
