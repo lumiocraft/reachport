@@ -21,6 +21,26 @@ One small program. No server, no open port, no account except your own free Tele
 3. Paste your bot token when asked. Get one free in Telegram: **@BotFather** > `/newbot` > pick a name and a username ending in `bot` > copy the token.
 4. Open your bot in Telegram, press **Start**, and type the 6-digit code shown on the laptop screen.
 
+### Step by step, with real screenshots
+
+These are screenshots of the real program from the Windows end-to-end run (Windows Server 2025 runner, raw files on the `ci-evidence` branch). They show the laptop side only. The Telegram chat side is not screenshotted yet.
+
+**1. Run Install.bat.** It unblocks the files, turns on start with Windows, starts LumiRemote and shows that it is running.
+
+<p align="center"><img src="docs/images/step-1-install.png" alt="Install.bat console with the LumiRemote is running message" width="80%"></p>
+
+**2. Paste your bot token.** The setup window explains how to get one from @BotFather.
+
+<p align="center"><img src="docs/images/step-2-token.png" alt="Token window with BotFather instructions" width="80%"></p>
+
+**3. Type the pairing code in your bot.** The code appears only on the laptop screen and works for 10 minutes.
+
+<p align="center"><img src="docs/images/step-3-pairing-code.png" alt="Pairing code window" width="80%"></p>
+
+**4. Optional: settings.** Close timeout and the never-close list, saved in config.ini.
+
+<p align="center"><img src="docs/images/step-4-settings.png" alt="Settings window" width="80%"></p>
+
 Done. It now starts with Windows and messages you **"Laptop is on now"** (time, battery, buttons) every time the laptop starts or wakes from sleep. Remove it with **Uninstall.bat**.
 
 Windows may show "protected your PC" because the program is not code-signed: **More info > Run anyway**.
