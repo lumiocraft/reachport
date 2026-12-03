@@ -1,0 +1,11 @@
+
+ LumiRemote uninstall
+ ====================
+ [1/2] Stopping LumiRemote...
+       stopped
+ [2/2] Removing it from Windows startup...
+       done
+
+ Your files are not deleted. You can delete this folder yourself.
+
+Press any key to continue . . . 

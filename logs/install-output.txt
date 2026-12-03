@@ -1,0 +1,21 @@
+
+ LumiRemote installer
+ ====================
+ Folder: C:\LRTest\A\
+
+ [1/4] Unblocking the downloaded files (removes the "protected your PC" prompt)...
+       done
+ [2/4] Turning on start with Windows...
+       done
+ [3/4] Starting LumiRemote...
+ [4/4] LumiRemote is RUNNING in the background.
+
+ Next: open your bot in Telegram and press Start. It will message you
+       "Laptop is on now" with the buttons.
+
+ --- last lines of lumiremote.log ---
+2026/12/03 09:14:31 LumiRemote 1.0.2-ci starting (args [], folder C:\LRTest\A)
+2026/12/03 09:14:31 connected to Telegram as @LumiRemote_CI_bot
+2026/12/03 09:14:31 started 1.0.2-ci
+
+Press any key to continue . . . 

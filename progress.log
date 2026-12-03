@@ -1,0 +1,44 @@
+﻿09:14:26.139 script start, zip=D:\a\reachport\reachport\dist\LumiRemote-Windows.zip mock=D:\a\reachport\reachport\dist\mocktg.exe out=D:\a\reachport\reachport\evidence
+09:14:26.210 evidence folder ready, results.md started
+09:14:26.212 loading .NET assemblies (WinForms, Drawing, UI Automation)
+09:14:27.125 assemblies loaded
+09:14:27.265 mock started (pid 6272), waiting for it
+09:14:29.632 mock answers
+09:14:29.636 clearing old processes and the startup entry
+09:14:30.618 === 01 package contains the five files, marked as downloaded (limit 60s)
+09:14:30.760 extracted 5 files to C:\LRTest\A
+09:14:30.795 PASS  01 package contains the five files, marked as downloaded (0s)
+09:14:31.357 === 02 Install.bat: unblock, autostart entry, start, announce (limit 110s)
+09:14:40.798 PASS  02 Install.bat: unblock, autostart entry, start, announce (9s)
+09:14:40.848 === 03 Install.bat in a visible console (screenshot) (limit 60s)
+09:14:54.740 PASS  03 Install.bat in a visible console (screenshot) (14s)
+09:14:54.800 === 04 /status returns real Windows numbers (limit 60s)
+09:14:55.474 PASS  04 /status returns real Windows numbers (1s)
+09:14:55.517 === 05 strangers are ignored (limit 60s)
+09:15:00.552 PASS  05 strangers are ignored (5s)
+09:15:00.599 === 06 apps list shows a real app and the close button closes it (limit 90s)
+09:15:05.081 PASS  06 apps list shows a real app and the close button closes it (4s)
+09:15:05.142 === 07 screenshot button sends a real JPEG (limit 75s)
+09:15:05.584 PASS  07 screenshot button sends a real JPEG (0s)
+09:15:05.631 === 08 volume, media keys and brightness answer (limit 90s)
+09:15:06.338 PASS  08 volume, media keys and brightness answer (1s)
+09:15:06.391 === 10 launched by Windows at sign-in (--autostart): quiet, but still announces (limit 75s)
+09:15:10.569 PASS  10 launched by Windows at sign-in (--autostart): quiet, but still announces (4s)
+09:15:10.616 === 11 starting it twice says it is already running (limit 60s)
+09:15:11.615 PASS  11 starting it twice says it is already running (1s)
+09:15:11.662 === 12 wrong token: clear message instead of silence (limit 60s)
+09:15:13.464 PASS  12 wrong token: clear message instead of silence (2s)
+09:15:13.510 === 13 owner never pressed Start in the bot: told on screen, announce arrives after Start (limit 100s)
+09:15:15.331 PASS  13 owner never pressed Start in the bot: told on screen, announce arrives after Start (2s)
+09:15:16.205 === 14 first run: token window (bad then good token), pairing code, paired and announced (limit 150s)
+09:15:16.276 extracted 5 files to C:\LRTest\B
+09:15:34.004 PASS  14 first run: token window (bad then good token), pairing code, paired and announced (18s)
+09:15:34.069 === 15 after pairing only the paired user is obeyed (limit 60s)
+09:15:40.592 PASS  15 after pairing only the paired user is obeyed (7s)
+09:15:40.654 === 16 Uninstall.bat stops it and removes the autostart entry (limit 90s)
+09:15:44.178 PASS  16 Uninstall.bat stops it and removes the autostart entry (4s)
+09:15:44.229 === 09 safe shutdown: polite close, force the stubborn app, real shutdown queued, then cancelled (limit 150s)
+09:15:56.474 apps list before shutdown: 2096, 6632 (all ours)
+09:16:08.154 PASS  09 safe shutdown: polite close, force the stubborn app, real shutdown queued, then cancelled (24s)
+09:16:08.251 wrap up
+09:16:08.354 failed: 0 of 16

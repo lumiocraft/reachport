@@ -1,0 +1,6 @@
+2026/12/03 09:15:16 LumiRemote 1.0.2-ci starting (args [], folder C:\LRTest\B)
+2026/12/03 09:15:16 config problem: bot_token is empty in config.ini
+2026/12/03 09:15:23 config problem: bot_token is empty in config.ini
+2026/12/03 09:15:32 connected to Telegram as @LumiRemote_CI_bot
+2026/12/03 09:15:32 started 1.0.2-ci, waiting to be paired
+2026/12/03 09:15:33 paired with user id 222

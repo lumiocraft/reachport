@@ -1,0 +1,68 @@
+09:14:26.139 script start, zip=D:\a\reachport\reachport\dist\LumiRemote-Windows.zip mock=D:\a\reachport\reachport\dist\mocktg.exe out=D:\a\reachport\reachport\evidence
+09:14:26.210 evidence folder ready, results.md started
+09:14:26.212 loading .NET assemblies (WinForms, Drawing, UI Automation)
+09:14:27.125 assemblies loaded
+09:14:27.265 mock started (pid 6272), waiting for it
+09:14:29.632 mock answers
+09:14:29.636 clearing old processes and the startup entry
+09:14:30.618 === 01 package contains the five files, marked as downloaded (limit 60s)
+09:14:30.760 extracted 5 files to C:\LRTest\A
+09:14:30.795 PASS  01 package contains the five files, marked as downloaded (0s)
+09:14:31.357 === 02 Install.bat: unblock, autostart entry, start, announce (limit 110s)
+09:14:40.798 PASS  02 Install.bat: unblock, autostart entry, start, announce (9s)
+09:14:40.848 === 03 Install.bat in a visible console (screenshot) (limit 60s)
+09:14:54.740 PASS  03 Install.bat in a visible console (screenshot) (14s)
+09:14:54.800 === 04 /status returns real Windows numbers (limit 60s)
+09:14:55.474 PASS  04 /status returns real Windows numbers (1s)
+09:14:55.517 === 05 strangers are ignored (limit 60s)
+09:15:00.552 PASS  05 strangers are ignored (5s)
+09:15:00.599 === 06 apps list shows a real app and the close button closes it (limit 90s)
+09:15:05.081 PASS  06 apps list shows a real app and the close button closes it (4s)
+09:15:05.142 === 07 screenshot button sends a real JPEG (limit 75s)
+09:15:05.584 PASS  07 screenshot button sends a real JPEG (0s)
+09:15:05.631 === 08 volume, media keys and brightness answer (limit 90s)
+09:15:06.338 PASS  08 volume, media keys and brightness answer (1s)
+09:15:06.391 === 10 launched by Windows at sign-in (--autostart): quiet, but still announces (limit 75s)
+09:15:10.569 PASS  10 launched by Windows at sign-in (--autostart): quiet, but still announces (4s)
+09:15:10.616 === 11 starting it twice says it is already running (limit 60s)
+09:15:11.615 PASS  11 starting it twice says it is already running (1s)
+09:15:11.662 === 12 wrong token: clear message instead of silence (limit 60s)
+09:15:13.464 PASS  12 wrong token: clear message instead of silence (2s)
+09:15:13.510 === 13 owner never pressed Start in the bot: told on screen, announce arrives after Start (limit 100s)
+09:15:15.331 PASS  13 owner never pressed Start in the bot: told on screen, announce arrives after Start (2s)
+09:15:16.205 === 14 first run: token window (bad then good token), pairing code, paired and announced (limit 150s)
+09:15:16.276 extracted 5 files to C:\LRTest\B
+09:15:34.004 PASS  14 first run: token window (bad then good token), pairing code, paired and announced (18s)
+09:15:34.069 === 15 after pairing only the paired user is obeyed (limit 60s)
+09:15:40.592 PASS  15 after pairing only the paired user is obeyed (7s)
+09:15:40.654 === 16 Uninstall.bat stops it and removes the autostart entry (limit 90s)
+09:15:44.178 PASS  16 Uninstall.bat stops it and removes the autostart entry (4s)
+09:15:44.229 === 09 safe shutdown: polite close, force the stubborn app, real shutdown queued, then cancelled (limit 150s)
+09:15:56.474 apps list before shutdown: 2096, 6632 (all ours)
+09:16:08.154 PASS  09 safe shutdown: polite close, force the stubborn app, real shutdown queued, then cancelled (24s)
+09:16:08.251 wrap up
+# Windows end-to-end results
+
+2026-12-03 09:16:08 on Microsoft Windows NT 10.0.26100.0
+
+| Result | Seconds | Test | Detail |
+|---|---|---|---|
+| PASS | 0 | 01 package contains the five files, marked as downloaded | this machine does not keep the downloaded marker; the unblock step is not exercised here ; config.ini (1 KB), Install.bat (2 KB), LumiRemote.exe (5,583 KB), SETUP.txt (2 KB), Uninstall.bat (1 KB) |
+| PASS | 9 | 02 Install.bat: unblock, autostart entry, start, announce | Run entry: "C:\LRTest\A\LumiRemote.exe" --autostart ; announce: d??¯ Laptop is on now / d??? Thu 03 Dec, 09:14 / ƒ?­ Windows just started (booted a moment ago) /  / Tap a button: |
+| PASS | 14 | 03 Install.bat in a visible console (screenshot) | visible console captured |
+| PASS | 1 | 04 /status returns real Windows numbers | d??¯ runnervmop6rv / d??? No battery (plugged in) / d?ÿ CPU 2% / d?r RAM 18% used (3.1 of 17.2 GB) / d??_ C: 31 GB free of 161 GB / ƒ?ñ Up 0d 0h 6m |
+| PASS | 5 | 05 strangers are ignored | no message went to user 999; other calls in the window: getMe,setMyCommands,sendMessage,setMyCommands,getMe,setMyCommands,sendMessage,setMyCommands,sendMessage |
+| PASS | 4 | 06 apps list shows a real app and the close button closes it | listed and closed: x:6392:notepad |
+| PASS | 0 | 07 screenshot button sends a real JPEG | JPEG, 61038 bytes |
+| PASS | 1 | 08 volume, media keys and brightness answer | a:volup -> d??? Volume up ; a:mute -> d??¯ Laptop is on now d??? Thu 03 Dec, 09:14 ƒ?­ Windows just started (booted a moment ago)  Tap a button: ; a:play -> d??¯ Laptop is on now d??? Thu 03 Dec, 09:14 ƒ?­ Windows just started (booted a moment ago)  Tap a button: ; a:brup -> ƒ?ÿ Brightness (laptop screen only) failed: this screen does not support software brightness (laptop panels do, many external monitors don't) |
+| PASS | 4 | 10 launched by Windows at sign-in (--autostart): quiet, but still announces | announce arrived with no popup |
+| PASS | 1 | 11 starting it twice says it is already running | OK / LumiRemote is already running in the background. /  / Open your bot in Telegram and send /menu. / To stop it, run Uninstall.bat (or end LumiRemote.exe in Task Manager). |
+| PASS | 2 | 12 wrong token: clear message instead of silence | OK / Telegram rejected the bot token in config.ini (wrong or revoked). /  / Get a fresh token from @BotFather, put it after bot_token= in config.ini, and run Install.bat again. |
+| PASS | 2 | 13 owner never pressed Start in the bot: told on screen, announce arrives after Start | message on screen, then announce after /start |
+| PASS | 18 | 14 first run: token window (bad then good token), pairing code, paired and announced | paired user 222, config.ini updated |
+| PASS | 7 | 15 after pairing only the paired user is obeyed | user 111 ignored (getMe, setMyCommands, sendMessage, sendMessage, sendMessage, setMyCommands were other traffic), user 222 answered |
+| PASS | 4 | 16 Uninstall.bat stops it and removes the autostart entry | LumiRemote uninstall ;  ==================== ;  [1/2] Stopping LumiRemote... ;        stopped ;  [2/2] Removing it from Windows startup... ;        done ;  ;  Your files are not deleted. You can delete this folder yourself. ;  ; Press any key to continue . . . |
+| PASS | 24 | 09 safe shutdown: polite close, force the stubborn app, real shutdown queued, then cancelled | closing: Closing 2 app(s) before shutdown: notepad, stubborn ; warn: ƒ?ÿ Still open: stubborn / Probably waiting on "Save changes?". Force-closing in 3s, unsaved work in these will be lost. |
+
+
+09:16:08.354 failed: 0 of 16

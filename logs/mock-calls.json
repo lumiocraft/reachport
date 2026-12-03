@@ -1,0 +1,632 @@
+﻿{
+    "value":  [
+                  {
+                      "n":  0,
+                      "time":  "09:15:32.129",
+                      "method":  "getMe",
+                      "token_prefix":  "123456...",
+                      "body":  {
+
+                               }
+                  },
+                  {
+                      "n":  1,
+                      "time":  "09:15:32.130",
+                      "method":  "setMyCommands",
+                      "token_prefix":  "123456...",
+                      "body":  {
+                                   "commands":  [
+                                                    {
+                                                        "command":  "menu",
+                                                        "description":  "Show the control buttons"
+                                                    },
+                                                    {
+                                                        "command":  "status",
+                                                        "description":  "Battery, memory, disk, uptime"
+                                                    },
+                                                    {
+                                                        "command":  "screenshot",
+                                                        "description":  "Take a screenshot"
+                                                    },
+                                                    {
+                                                        "command":  "apps",
+                                                        "description":  "Running apps"
+                                                    },
+                                                    {
+                                                        "command":  "shutdown",
+                                                        "description":  "Safe shutdown (asks first)"
+                                                    },
+                                                    {
+                                                        "command":  "restart",
+                                                        "description":  "Safe restart (asks first)"
+                                                    },
+                                                    {
+                                                        "command":  "cancel",
+                                                        "description":  "Cancel pending shutdown"
+                                                    },
+                                                    {
+                                                        "command":  "whoami",
+                                                        "description":  "Show your Telegram user id"
+                                                    }
+                                                ]
+                               }
+                  },
+                  {
+                      "n":  2,
+                      "time":  "09:15:32.958",
+                      "method":  "sendMessage",
+                      "token_prefix":  "123456...",
+                      "body":  {
+                                   "chat_id":  222,
+                                   "text":  "ð To pair, type the 6-digit code shown on your laptop screen."
+                               }
+                  },
+                  {
+                      "n":  3,
+                      "time":  "09:15:33.957",
+                      "method":  "sendMessage",
+                      "token_prefix":  "123456...",
+                      "body":  {
+                                   "chat_id":  222,
+                                   "text":  "Wrong code, try again."
+                               }
+                  },
+                  {
+                      "n":  4,
+                      "time":  "09:15:33.959",
+                      "method":  "sendMessage",
+                      "token_prefix":  "123456...",
+                      "body":  {
+                                   "chat_id":  222,
+                                   "reply_markup":  {
+                                                        "inline_keyboard":  [
+                                                                                [
+                                                                                    {
+                                                                                        "text":  "â» Shutdown",
+                                                                                        "callback_data":  "ask:shutdown"
+                                                                                    },
+                                                                                    {
+                                                                                        "text":  "ð Restart",
+                                                                                        "callback_data":  "ask:restart"
+                                                                                    }
+                                                                                ],
+                                                                                [
+                                                                                    {
+                                                                                        "text":  "ð´ Sleep",
+                                                                                        "callback_data":  "a:sleep"
+                                                                                    },
+                                                                                    {
+                                                                                        "text":  "ð Hibernate",
+                                                                                        "callback_data":  "a:hibernate"
+                                                                                    },
+                                                                                    {
+                                                                                        "text":  "ð Lock",
+                                                                                        "callback_data":  "a:lock"
+                                                                                    }
+                                                                                ],
+                                                                                [
+                                                                                    {
+                                                                                        "text":  "ð Cancel shutdown",
+                                                                                        "callback_data":  "a:cancel"
+                                                                                    }
+                                                                                ],
+                                                                                [
+                                                                                    {
+                                                                                        "text":  "ð¸ Screenshot",
+                                                                                        "callback_data":  "a:shot"
+                                                                                    },
+                                                                                    {
+                                                                                        "text":  "ð Status",
+                                                                                        "callback_data":  "a:status"
+                                                                                    }
+                                                                                ],
+                                                                                [
+                                                                                    {
+                                                                                        "text":  "ð Vol -",
+                                                                                        "callback_data":  "a:voldown"
+                                                                                    },
+                                                                                    {
+                                                                                        "text":  "ð Mute",
+                                                                                        "callback_data":  "a:mute"
+                                                                                    },
+                                                                                    {
+                                                                                        "text":  "ð Vol +",
+                                                                                        "callback_data":  "a:volup"
+                                                                                    }
+                                                                                ],
+                                                                                [
+                                                                                    {
+                                                                                        "text":  "ð\u0085 Bright -",
+                                                                                        "callback_data":  "a:brdown"
+                                                                                    },
+                                                                                    {
+                                                                                        "text":  "ð Bright +",
+                                                                                        "callback_data":  "a:brup"
+                                                                                    }
+                                                                                ],
+                                                                                [
+                                                                                    {
+                                                                                        "text":  "â®",
+                                                                                        "callback_data":  "a:prev"
+                                                                                    },
+                                                                                    {
+                                                                                        "text":  "â¯ Play/Pause",
+                                                                                        "callback_data":  "a:play"
+                                                                                    },
+                                                                                    {
+                                                                                        "text":  "â­",
+                                                                                        "callback_data":  "a:next"
+                                                                                    }
+                                                                                ],
+                                                                                [
+                                                                                    {
+                                                                                        "text":  "ðª Running apps",
+                                                                                        "callback_data":  "a:apps"
+                                                                                    },
+                                                                                    {
+                                                                                        "text":  "ð Open app",
+                                                                                        "callback_data":  "a:openmenu"
+                                                                                    }
+                                                                                ]
+                                                                            ]
+                                                    },
+                                   "text":  "ð» Laptop is on now\nð Thu 03 Dec, 09:15\nâ¡ Windows just started (booted a moment ago)\n\nTap a button:"
+                               }
+                  },
+                  {
+                      "n":  5,
+                      "time":  "09:15:33.959",
+                      "method":  "setMyCommands",
+                      "token_prefix":  "123456...",
+                      "body":  {
+                                   "commands":  [
+                                                    {
+                                                        "command":  "menu",
+                                                        "description":  "Show the control buttons"
+                                                    },
+                                                    {
+                                                        "command":  "status",
+                                                        "description":  "Battery, memory, disk, uptime"
+                                                    },
+                                                    {
+                                                        "command":  "screenshot",
+                                                        "description":  "Take a screenshot"
+                                                    },
+                                                    {
+                                                        "command":  "apps",
+                                                        "description":  "Running apps"
+                                                    },
+                                                    {
+                                                        "command":  "shutdown",
+                                                        "description":  "Safe shutdown (asks first)"
+                                                    },
+                                                    {
+                                                        "command":  "restart",
+                                                        "description":  "Safe restart (asks first)"
+                                                    },
+                                                    {
+                                                        "command":  "cancel",
+                                                        "description":  "Cancel pending shutdown"
+                                                    },
+                                                    {
+                                                        "command":  "whoami",
+                                                        "description":  "Show your Telegram user id"
+                                                    }
+                                                ]
+                               }
+                  },
+                  {
+                      "n":  6,
+                      "time":  "09:15:40.590",
+                      "method":  "sendMessage",
+                      "token_prefix":  "123456...",
+                      "body":  {
+                                   "chat_id":  222,
+                                   "text":  "ð» runnervmop6rv\nð No battery (plugged in)\nð§  CPU 2%\nð§® RAM 18% used (3.2 of 17.2 GB)\nð¾ C: 31 GB free of 161 GB\nâ± Up 0d 0h 7m"
+                               }
+                  },
+                  {
+                      "n":  7,
+                      "time":  "09:15:45.102",
+                      "method":  "getMe",
+                      "token_prefix":  "123456...",
+                      "body":  {
+
+                               }
+                  },
+                  {
+                      "n":  8,
+                      "time":  "09:15:45.102",
+                      "method":  "setMyCommands",
+                      "token_prefix":  "123456...",
+                      "body":  {
+                                   "commands":  [
+                                                    {
+                                                        "command":  "menu",
+                                                        "description":  "Show the control buttons"
+                                                    },
+                                                    {
+                                                        "command":  "status",
+                                                        "description":  "Battery, memory, disk, uptime"
+                                                    },
+                                                    {
+                                                        "command":  "screenshot",
+                                                        "description":  "Take a screenshot"
+                                                    },
+                                                    {
+                                                        "command":  "apps",
+                                                        "description":  "Running apps"
+                                                    },
+                                                    {
+                                                        "command":  "shutdown",
+                                                        "description":  "Safe shutdown (asks first)"
+                                                    },
+                                                    {
+                                                        "command":  "restart",
+                                                        "description":  "Safe restart (asks first)"
+                                                    },
+                                                    {
+                                                        "command":  "cancel",
+                                                        "description":  "Cancel pending shutdown"
+                                                    },
+                                                    {
+                                                        "command":  "whoami",
+                                                        "description":  "Show your Telegram user id"
+                                                    }
+                                                ]
+                               }
+                  },
+                  {
+                      "n":  9,
+                      "time":  "09:15:45.104",
+                      "method":  "sendMessage",
+                      "token_prefix":  "123456...",
+                      "body":  {
+                                   "chat_id":  111,
+                                   "reply_markup":  {
+                                                        "inline_keyboard":  [
+                                                                                [
+                                                                                    {
+                                                                                        "text":  "â» Shutdown",
+                                                                                        "callback_data":  "ask:shutdown"
+                                                                                    },
+                                                                                    {
+                                                                                        "text":  "ð Restart",
+                                                                                        "callback_data":  "ask:restart"
+                                                                                    }
+                                                                                ],
+                                                                                [
+                                                                                    {
+                                                                                        "text":  "ð´ Sleep",
+                                                                                        "callback_data":  "a:sleep"
+                                                                                    },
+                                                                                    {
+                                                                                        "text":  "ð Hibernate",
+                                                                                        "callback_data":  "a:hibernate"
+                                                                                    },
+                                                                                    {
+                                                                                        "text":  "ð Lock",
+                                                                                        "callback_data":  "a:lock"
+                                                                                    }
+                                                                                ],
+                                                                                [
+                                                                                    {
+                                                                                        "text":  "ð Cancel shutdown",
+                                                                                        "callback_data":  "a:cancel"
+                                                                                    }
+                                                                                ],
+                                                                                [
+                                                                                    {
+                                                                                        "text":  "ð¸ Screenshot",
+                                                                                        "callback_data":  "a:shot"
+                                                                                    },
+                                                                                    {
+                                                                                        "text":  "ð Status",
+                                                                                        "callback_data":  "a:status"
+                                                                                    }
+                                                                                ],
+                                                                                [
+                                                                                    {
+                                                                                        "text":  "ð Vol -",
+                                                                                        "callback_data":  "a:voldown"
+                                                                                    },
+                                                                                    {
+                                                                                        "text":  "ð Mute",
+                                                                                        "callback_data":  "a:mute"
+                                                                                    },
+                                                                                    {
+                                                                                        "text":  "ð Vol +",
+                                                                                        "callback_data":  "a:volup"
+                                                                                    }
+                                                                                ],
+                                                                                [
+                                                                                    {
+                                                                                        "text":  "ð\u0085 Bright -",
+                                                                                        "callback_data":  "a:brdown"
+                                                                                    },
+                                                                                    {
+                                                                                        "text":  "ð Bright +",
+                                                                                        "callback_data":  "a:brup"
+                                                                                    }
+                                                                                ],
+                                                                                [
+                                                                                    {
+                                                                                        "text":  "â®",
+                                                                                        "callback_data":  "a:prev"
+                                                                                    },
+                                                                                    {
+                                                                                        "text":  "â¯ Play/Pause",
+                                                                                        "callback_data":  "a:play"
+                                                                                    },
+                                                                                    {
+                                                                                        "text":  "â­",
+                                                                                        "callback_data":  "a:next"
+                                                                                    }
+                                                                                ],
+                                                                                [
+                                                                                    {
+                                                                                        "text":  "ðª Running apps",
+                                                                                        "callback_data":  "a:apps"
+                                                                                    },
+                                                                                    {
+                                                                                        "text":  "ð Open app",
+                                                                                        "callback_data":  "a:openmenu"
+                                                                                    }
+                                                                                ]
+                                                                            ]
+                                                    },
+                                   "text":  "ð» Laptop is on now\nð Thu 03 Dec, 09:15\nâ¡ Windows just started (booted a moment ago)\n\nTap a button:"
+                               }
+                  },
+                  {
+                      "n":  10,
+                      "time":  "09:15:45.104",
+                      "method":  "setMyCommands",
+                      "token_prefix":  "123456...",
+                      "body":  {
+                                   "commands":  [
+                                                    {
+                                                        "command":  "menu",
+                                                        "description":  "Show the control buttons"
+                                                    },
+                                                    {
+                                                        "command":  "status",
+                                                        "description":  "Battery, memory, disk, uptime"
+                                                    },
+                                                    {
+                                                        "command":  "screenshot",
+                                                        "description":  "Take a screenshot"
+                                                    },
+                                                    {
+                                                        "command":  "apps",
+                                                        "description":  "Running apps"
+                                                    },
+                                                    {
+                                                        "command":  "shutdown",
+                                                        "description":  "Safe shutdown (asks first)"
+                                                    },
+                                                    {
+                                                        "command":  "restart",
+                                                        "description":  "Safe restart (asks first)"
+                                                    },
+                                                    {
+                                                        "command":  "cancel",
+                                                        "description":  "Cancel pending shutdown"
+                                                    },
+                                                    {
+                                                        "command":  "whoami",
+                                                        "description":  "Show your Telegram user id"
+                                                    }
+                                                ]
+                               }
+                  },
+                  {
+                      "n":  11,
+                      "time":  "09:15:45.605",
+                      "method":  "sendMessage",
+                      "token_prefix":  "123456...",
+                      "body":  {
+                                   "chat_id":  111,
+                                   "text":  "ð» runnervmop6rv\nð No battery (plugged in)\nð§  CPU 2%\nð§® RAM 18% used (3.2 of 17.2 GB)\nð¾ C: 31 GB free of 161 GB\nâ± Up 0d 0h 7m"
+                               }
+                  },
+                  {
+                      "n":  12,
+                      "time":  "09:15:45.605",
+                      "method":  "sendMessage",
+                      "token_prefix":  "123456...",
+                      "body":  {
+                                   "chat_id":  111,
+                                   "reply_markup":  {
+                                                        "inline_keyboard":  [
+                                                                                [
+                                                                                    {
+                                                                                        "text":  "â\u0085 Yes, shut down safely",
+                                                                                        "callback_data":  "yes:shutdown:1796289345"
+                                                                                    },
+                                                                                    {
+                                                                                        "text":  "â No",
+                                                                                        "callback_data":  "no"
+                                                                                    }
+                                                                                ]
+                                                                            ]
+                                                    },
+                                   "text":  "Shut down the laptop?\n\nI will ask every open app to close first (5s). Apps that still refuse (for example waiting on a \"Save changes?\" box) are force-closed after a short warning, so unsaved work in them can be lost. Press ð Cancel any time before it finishes."
+                               }
+                  },
+                  {
+                      "n":  13,
+                      "time":  "09:15:45.605",
+                      "method":  "answerCallbackQuery",
+                      "token_prefix":  "123456...",
+                      "body":  {
+                                   "callback_query_id":  "cb1018",
+                                   "text":  ""
+                               }
+                  },
+                  {
+                      "n":  14,
+                      "time":  "09:15:45.606",
+                      "method":  "sendMessage",
+                      "token_prefix":  "123456...",
+                      "body":  {
+                                   "chat_id":  111,
+                                   "text":  "ð Locked."
+                               }
+                  },
+                  {
+                      "n":  15,
+                      "time":  "09:15:56.155",
+                      "method":  "answerCallbackQuery",
+                      "token_prefix":  "123456...",
+                      "body":  {
+                                   "callback_query_id":  "cb1020",
+                                   "text":  ""
+                               }
+                  },
+                  {
+                      "n":  16,
+                      "time":  "09:15:56.461",
+                      "method":  "sendMessage",
+                      "token_prefix":  "123456...",
+                      "body":  {
+                                   "chat_id":  111,
+                                   "reply_markup":  {
+                                                        "inline_keyboard":  [
+                                                                                [
+                                                                                    {
+                                                                                        "text":  "â notepad",
+                                                                                        "callback_data":  "x:2096:notepad"
+                                                                                    },
+                                                                                    {
+                                                                                        "text":  "â stubborn",
+                                                                                        "callback_data":  "x:6632:stubborn"
+                                                                                    }
+                                                                                ]
+                                                                            ]
+                                                    },
+                                   "text":  "ðª Open apps (tap â to close one politely):\nâ¢ notepad â Untitled - Notepad\nâ¢ stubborn â Stubborn Demo App\n"
+                               }
+                  },
+                  {
+                      "n":  17,
+                      "time":  "09:15:56.482",
+                      "method":  "sendMessage",
+                      "token_prefix":  "123456...",
+                      "body":  {
+                                   "chat_id":  111,
+                                   "reply_markup":  {
+                                                        "inline_keyboard":  [
+                                                                                [
+                                                                                    {
+                                                                                        "text":  "â\u0085 Yes, shut down safely",
+                                                                                        "callback_data":  "yes:shutdown:1796289356"
+                                                                                    },
+                                                                                    {
+                                                                                        "text":  "â No",
+                                                                                        "callback_data":  "no"
+                                                                                    }
+                                                                                ]
+                                                                            ]
+                                                    },
+                                   "text":  "Shut down the laptop?\n\nI will ask every open app to close first (5s). Apps that still refuse (for example waiting on a \"Save changes?\" box) are force-closed after a short warning, so unsaved work in them can be lost. Press ð Cancel any time before it finishes."
+                               }
+                  },
+                  {
+                      "n":  18,
+                      "time":  "09:15:56.488",
+                      "method":  "answerCallbackQuery",
+                      "token_prefix":  "123456...",
+                      "body":  {
+                                   "callback_query_id":  "cb1022",
+                                   "text":  ""
+                               }
+                  },
+                  {
+                      "n":  19,
+                      "time":  "09:15:56.488",
+                      "method":  "editMessageReplyMarkup",
+                      "token_prefix":  "123456...",
+                      "body":  {
+                                   "chat_id":  111,
+                                   "message_id":  5045,
+                                   "reply_markup":  {
+                                                        "inline_keyboard":  [
+
+                                                                            ]
+                                                    }
+                               }
+                  },
+                  {
+                      "n":  20,
+                      "time":  "09:15:56.795",
+                      "method":  "sendMessage",
+                      "token_prefix":  "123456...",
+                      "body":  {
+                                   "chat_id":  111,
+                                   "reply_markup":  {
+                                                        "inline_keyboard":  [
+                                                                                [
+                                                                                    {
+                                                                                        "text":  "ð Cancel",
+                                                                                        "callback_data":  "a:cancel"
+                                                                                    }
+                                                                                ]
+                                                                            ]
+                                                    },
+                                   "text":  "Closing 2 app(s) before shutdown: notepad, stubborn"
+                               }
+                  },
+                  {
+                      "n":  21,
+                      "time":  "09:16:02.529",
+                      "method":  "sendMessage",
+                      "token_prefix":  "123456...",
+                      "body":  {
+                                   "chat_id":  111,
+                                   "reply_markup":  {
+                                                        "inline_keyboard":  [
+                                                                                [
+                                                                                    {
+                                                                                        "text":  "ð Cancel",
+                                                                                        "callback_data":  "a:cancel"
+                                                                                    }
+                                                                                ]
+                                                                            ]
+                                                    },
+                                   "text":  "â  Still open: stubborn\nProbably waiting on \"Save changes?\". Force-closing in 3s, unsaved work in these will be lost."
+                               }
+                  },
+                  {
+                      "n":  22,
+                      "time":  "09:16:06.116",
+                      "method":  "sendMessage",
+                      "token_prefix":  "123456...",
+                      "body":  {
+                                   "chat_id":  111,
+                                   "text":  "ð Doing the shutdown now."
+                               }
+                  },
+                  {
+                      "n":  23,
+                      "time":  "09:16:08.120",
+                      "method":  "answerCallbackQuery",
+                      "token_prefix":  "123456...",
+                      "body":  {
+                                   "callback_query_id":  "cb1023",
+                                   "text":  ""
+                               }
+                  },
+                  {
+                      "n":  24,
+                      "time":  "09:16:08.152",
+                      "method":  "sendMessage",
+                      "token_prefix":  "123456...",
+                      "body":  {
+                                   "chat_id":  111,
+                                   "text":  "ð Cancelled. Nothing will shut down.\n(Apps that were already closed stay closed.)"
+                               }
+                  }
+              ],
+    "Count":  25
+}

@@ -1,0 +1,98 @@
+﻿[
+    {
+        "name":  "01 package contains the five files, marked as downloaded",
+        "status":  "PASS",
+        "seconds":  0,
+        "detail":  "this machine does not keep the downloaded marker; the unblock step is not exercised here\r\nconfig.ini (1 KB), Install.bat (2 KB), LumiRemote.exe (5,583 KB), SETUP.txt (2 KB), Uninstall.bat (1 KB)"
+    },
+    {
+        "name":  "02 Install.bat: unblock, autostart entry, start, announce",
+        "status":  "PASS",
+        "seconds":  9,
+        "detail":  "Run entry: \"C:\\LRTest\\A\\LumiRemote.exe\" --autostart\nannounce: ð» Laptop is on now | ð Thu 03 Dec, 09:14 | â¡ Windows just started (booted a moment ago) |  | Tap a button:"
+    },
+    {
+        "name":  "03 Install.bat in a visible console (screenshot)",
+        "status":  "PASS",
+        "seconds":  14,
+        "detail":  "visible console captured"
+    },
+    {
+        "name":  "04 /status returns real Windows numbers",
+        "status":  "PASS",
+        "seconds":  1,
+        "detail":  "ð» runnervmop6rv | ð No battery (plugged in) | ð§  CPU 2% | ð§® RAM 18% used (3.1 of 17.2 GB) | ð¾ C: 31 GB free of 161 GB | â± Up 0d 0h 6m"
+    },
+    {
+        "name":  "05 strangers are ignored",
+        "status":  "PASS",
+        "seconds":  5,
+        "detail":  "no message went to user 999; other calls in the window: getMe,setMyCommands,sendMessage,setMyCommands,getMe,setMyCommands,sendMessage,setMyCommands,sendMessage"
+    },
+    {
+        "name":  "06 apps list shows a real app and the close button closes it",
+        "status":  "PASS",
+        "seconds":  4,
+        "detail":  "listed and closed: x:6392:notepad"
+    },
+    {
+        "name":  "07 screenshot button sends a real JPEG",
+        "status":  "PASS",
+        "seconds":  0,
+        "detail":  "JPEG, 61038 bytes"
+    },
+    {
+        "name":  "08 volume, media keys and brightness answer",
+        "status":  "PASS",
+        "seconds":  1,
+        "detail":  "a:volup -\u003e ð Volume up\na:mute -\u003e ð» Laptop is on now ð Thu 03 Dec, 09:14 â¡ Windows just started (booted a moment ago)  Tap a button:\na:play -\u003e ð» Laptop is on now ð Thu 03 Dec, 09:14 â¡ Windows just started (booted a moment ago)  Tap a button:\na:brup -\u003e â  Brightness (laptop screen only) failed: this screen does not support software brightness (laptop panels do, many external monitors don\u0027t)"
+    },
+    {
+        "name":  "10 launched by Windows at sign-in (--autostart): quiet, but still announces",
+        "status":  "PASS",
+        "seconds":  4,
+        "detail":  "announce arrived with no popup"
+    },
+    {
+        "name":  "11 starting it twice says it is already running",
+        "status":  "PASS",
+        "seconds":  1,
+        "detail":  "OK | LumiRemote is already running in the background. |  | Open your bot in Telegram and send /menu. | To stop it, run Uninstall.bat (or end LumiRemote.exe in Task Manager)."
+    },
+    {
+        "name":  "12 wrong token: clear message instead of silence",
+        "status":  "PASS",
+        "seconds":  2,
+        "detail":  "OK | Telegram rejected the bot token in config.ini (wrong or revoked). |  | Get a fresh token from @BotFather, put it after bot_token= in config.ini, and run Install.bat again."
+    },
+    {
+        "name":  "13 owner never pressed Start in the bot: told on screen, announce arrives after Start",
+        "status":  "PASS",
+        "seconds":  2,
+        "detail":  "message on screen, then announce after /start"
+    },
+    {
+        "name":  "14 first run: token window (bad then good token), pairing code, paired and announced",
+        "status":  "PASS",
+        "seconds":  18,
+        "detail":  "paired user 222, config.ini updated"
+    },
+    {
+        "name":  "15 after pairing only the paired user is obeyed",
+        "status":  "PASS",
+        "seconds":  7,
+        "detail":  "user 111 ignored (getMe, setMyCommands, sendMessage, sendMessage, sendMessage, setMyCommands were other traffic), user 222 answered"
+    },
+    {
+        "name":  "16 Uninstall.bat stops it and removes the autostart entry",
+        "status":  "PASS",
+        "seconds":  4,
+        "detail":  "LumiRemote uninstall\r\n ====================\r\n [1/2] Stopping LumiRemote...\r\n       stopped\r\n [2/2] Removing it from Windows startup...\r\n       done\r\n\r\n Your files are not deleted. You can delete this folder yourself.\r\n\r\nPress any key to continue . . ."
+    },
+    {
+        "name":  "09 safe shutdown: polite close, force the stubborn app, real shutdown queued, then cancelled",
+        "status":  "PASS",
+        "seconds":  24,
+        "detail":  "closing: Closing 2 app(s) before shutdown: notepad, stubborn\nwarn: â  Still open: stubborn | Probably waiting on \"Save changes?\". Force-closing in 3s, unsaved work in these will be lost."
+    }
+]

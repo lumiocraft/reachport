@@ -1,0 +1,40 @@
+2026/12/03 09:14:31 LumiRemote 1.0.2-ci starting (args [], folder C:\LRTest\A)
+2026/12/03 09:14:31 connected to Telegram as @LumiRemote_CI_bot
+2026/12/03 09:14:31 started 1.0.2-ci
+2026/12/03 09:14:42 LumiRemote 1.0.2-ci starting (args [], folder C:\LRTest\A)
+2026/12/03 09:14:42 connected to Telegram as @LumiRemote_CI_bot
+2026/12/03 09:14:42 started 1.0.2-ci
+2026/12/03 09:14:54 action: status
+2026/12/03 09:14:55 ignored message from unauthorized user id 999
+2026/12/03 09:14:55 ignored message from unauthorized user id 999
+2026/12/03 09:14:55 ignored button press from unauthorized user id 999
+2026/12/03 09:15:03 action: apps
+2026/12/03 09:15:05 action: shot
+2026/12/03 09:15:05 action: volup
+2026/12/03 09:15:05 action: mute
+2026/12/03 09:15:05 action: play
+2026/12/03 09:15:05 action: brup
+2026/12/03 09:15:06 Brightness (laptop screen only) failed: this screen does not support software brightness (laptop panels do, many external monitors don't)
+2026/12/03 09:15:07 LumiRemote 1.0.2-ci starting (args [--autostart], folder C:\LRTest\A)
+2026/12/03 09:15:07 connected to Telegram as @LumiRemote_CI_bot
+2026/12/03 09:15:07 started 1.0.2-ci
+2026/12/03 09:15:10 LumiRemote 1.0.2-ci starting (args [], folder C:\LRTest\A)
+2026/12/03 09:15:10 another LumiRemote is already running, exiting
+2026/12/03 09:15:12 LumiRemote 1.0.2-ci starting (args [], folder C:\LRTest\A)
+2026/12/03 09:15:12 Telegram check failed: telegram: Unauthorized
+2026/12/03 09:15:14 LumiRemote 1.0.2-ci starting (args [], folder C:\LRTest\A)
+2026/12/03 09:15:14 connected to Telegram as @LumiRemote_CI_bot
+2026/12/03 09:15:14 started 1.0.2-ci
+2026/12/03 09:15:14 announce attempt 1 failed: telegram: Forbidden: bot can't initiate conversation with a user
+2026/12/03 09:15:45 LumiRemote 1.0.2-ci starting (args [--autostart], folder C:\LRTest\A)
+2026/12/03 09:15:45 connected to Telegram as @LumiRemote_CI_bot
+2026/12/03 09:15:45 started 1.0.2-ci
+2026/12/03 09:15:45 ignored message from unauthorized user id 222
+2026/12/03 09:15:45 ignored message from unauthorized user id 222
+2026/12/03 09:15:45 ignored message from unauthorized user id 222
+2026/12/03 09:15:45 action: status
+2026/12/03 09:15:45 action: lock
+2026/12/03 09:15:45 ignored message from unauthorized user id 222
+2026/12/03 09:15:56 action: apps
+2026/12/03 09:15:56 safe shutdown started
+2026/12/03 09:16:08 action: cancel
