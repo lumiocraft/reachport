@@ -1,9 +1,9 @@
 <p align="center"><img src="docs/images/banner.svg" alt="LumiRemote: control your Windows laptop from Telegram" width="100%"></p>
 
 <p align="center">
-  <a href="../../actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/lumiocraft/reachport/ci.yml?branch=main&label=CI"></a>
-  <a href="../../actions/workflows/e2e.yml"><img alt="Windows end-to-end" src="https://img.shields.io/github/actions/workflow/status/lumiocraft/reachport/e2e.yml?branch=main&label=Windows%20end-to-end"></a>
-  <a href="../../releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/lumiocraft/reachport"></a>
+  <a href="https://github.com/lumiocraft/reachport/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/lumiocraft/reachport/ci.yml?branch=main&label=CI"></a>
+  <a href="https://github.com/lumiocraft/reachport/actions/workflows/e2e.yml"><img alt="Windows end-to-end" src="https://img.shields.io/github/actions/workflow/status/lumiocraft/reachport/e2e.yml?branch=main&label=Windows%20end-to-end"></a>
+  <a href="https://github.com/lumiocraft/reachport/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/lumiocraft/reachport"></a>
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078d4">
 </p>
@@ -27,7 +27,7 @@ These are real screenshots, taken by the end-to-end test on a Windows machine. N
 
 ## Install
 
-1. Download **LumiRemote-Windows.zip** from the [latest release](../../releases/latest) and extract it to a folder you will keep. Nothing in it needs editing.
+1. Download **LumiRemote-Windows.zip** from the [latest release](https://github.com/lumiocraft/reachport/releases/latest) and extract it to a folder you will keep. Nothing in it needs editing.
 2. Double-click **Install.bat**. A window shows each step and tells you if LumiRemote is running.
 3. Paste your bot token when asked. Get one free in Telegram: **@BotFather** > `/newbot` > pick a name and a username ending in `bot` > copy the token.
 4. Open your bot in Telegram, press **Start**, and type the 6-digit code shown on the laptop screen.
