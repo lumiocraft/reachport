@@ -1,9 +1,9 @@
 <p align="center"><img src="docs/images/banner.svg" alt="LumiRemote: control your Windows laptop from Telegram" width="100%"></p>
 
 <p align="center">
-  <a href="../../actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/lumiocraft/reachport/ci.yml?branch=main&label=CI"></a>
-  <a href="../../actions/workflows/e2e.yml"><img alt="Windows end-to-end" src="https://img.shields.io/github/actions/workflow/status/lumiocraft/reachport/e2e.yml?branch=main&label=Windows%20end-to-end"></a>
-  <a href="../../releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/lumiocraft/reachport"></a>
+  <a href="../../actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/lumiocraft/lumiremote/ci.yml?branch=main&label=CI"></a>
+  <a href="../../actions/workflows/e2e.yml"><img alt="Windows end-to-end" src="https://img.shields.io/github/actions/workflow/status/lumiocraft/lumiremote/e2e.yml?branch=main&label=Windows%20end-to-end"></a>
+  <a href="../../releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/lumiocraft/lumiremote"></a>
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
   <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078d4">
 </p>
