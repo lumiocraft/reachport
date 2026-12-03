@@ -118,6 +118,4 @@ powershell -ExecutionPolicy Bypass -File test/e2e.ps1 -Zip dist/LumiRemote-Windo
 
 The program reads three optional environment variables (`LUMIREMOTE_DRYRUN`, `LUMIREMOTE_SHUTDOWN_DELAY`, `LUMIREMOTE_FORCE_GRACE`) that only the tests set, so a test run never really locks, sleeps or shuts the machine down by accident.
 
-## Credits
-
-Created by **Lumiocraft** ([lumiocraft](https://github.com/lumiocraft)). Released under the [MIT License](LICENSE). Copyright (c) 2026 Lumiocraft.
+Made by Lumiocraft - https://github.com/lumiocraft
